@@ -313,4 +313,127 @@ void main() {
       expect(b.prefix, '');
     });
   });
+
+  group('ChapterBookmarks', () {
+    // Shaped like Esther 4: an unnumbered opening line, and a verse 17 going
+    // on with 17a, 17b.
+    const labels = ['', '1', '2', '17', '17a', '17b', '18'];
+    const texts = [
+      'ELLE',
+      'Un deux trois.',
+      'Quatre cinq.',
+      'Six.',
+      'Sept huit.',
+      'Neuf.',
+      'Dix onze.',
+    ];
+
+    ChapterBookmarks chapter(List<BibleBookmark> bookmarks) => ChapterBookmarks(
+        book: 'Est',
+        chapter: '4',
+        labels: labels,
+        texts: texts,
+        bookmarks: bookmarks);
+
+    BibleBookmark span(int from, int fromOffset, int to, int toOffset,
+            {String? id}) =>
+        BibleBookmark(
+            id: id,
+            book: 'Est',
+            chapter: '4',
+            startVerse: from,
+            startOffset: fromOffset,
+            endVerse: to,
+            endOffset: toOffset,
+            exact: '');
+
+    test('places bookmarks on the lines, in order', () {
+      final c =
+          chapter([span(18, 0, 18, 3, id: 'b'), span(1, 3, 2, 6, id: 'a')]);
+      expect(c.placed.map((p) => p.bookmark.id), ['a', 'b']);
+      expect((c.placed.first.start, c.placed.first.end), ((1, 3), (2, 6)));
+      expect((c.placed.last.start, c.placed.last.end), ((6, 0), (6, 3)));
+    });
+
+    test('a verse runs on across its lettered lines, as on Android', () {
+      // Verse 17 is "Six." + "Sept huit." + "Neuf.": offset 6 is in 17a.
+      final c = chapter([span(17, 6, 17, 15, id: 'x')]);
+      expect(c.placed.single.start, (4, 2));
+      expect(c.placed.single.end, (5, 1));
+      final saved = c.merge((4, 2), (5, 1)).bookmark;
+      expect((saved.startVerse, saved.startOffset), (17, 6));
+      expect((saved.endVerse, saved.endOffset), (17, 15));
+    });
+
+    test('the unnumbered opening line is verse 0', () {
+      final m = chapter([]).merge((0, 0), (1, 2));
+      expect((m.bookmark.startVerse, m.bookmark.startOffset), (0, 0));
+      expect((m.bookmark.endVerse, m.bookmark.endOffset), (1, 2));
+      expect(m.bookmark.reference, 'Est 4');
+    });
+
+    test('a line boundary: a start goes to the next line, an end stays', () {
+      final c = chapter([span(17, 4, 17, 4)]);
+      expect(c.placed.single.start, (4, 0));
+      expect(c.placed.single.end, (3, 4));
+    });
+
+    test('skips a bookmark whose verses are gone, clamps its offsets', () {
+      final c = chapter([span(40, 0, 40, 2), span(2, 0, 2, 999)]);
+      expect(c.placed, hasLength(1));
+      expect(c.placed.single.end, (2, texts[2].length));
+    });
+
+    test('segments split a multi-line bookmark per line', () {
+      final c = chapter([span(1, 3, 17, 2, id: 'x')]);
+      expect(c.segments(0), isEmpty);
+      expect(c.segments(1), [(start: 3, end: texts[1].length, id: 'x')]);
+      expect(c.segments(2), [(start: 0, end: texts[2].length, id: 'x')]);
+      expect(c.segments(3), [(start: 0, end: 2, id: 'x')]);
+      expect(c.segments(4), isEmpty);
+    });
+
+    test('overlapping: touching counts, disjoint does not', () {
+      final c = chapter([span(2, 0, 2, 6, id: 'x')]);
+      expect(c.overlapping((1, 6), (2, 0)), hasLength(1)); // touches the start
+      expect(c.overlapping((2, 6), (3, 1)), hasLength(1)); // touches the end
+      expect(c.overlapping((2, 7), (3, 1)), isEmpty);
+      expect(c.overlapping((0, 0), (1, 5)), isEmpty);
+    });
+
+    test('a new selection becomes a new bookmark quoting its text', () {
+      final m = chapter([]).merge((1, 3), (2, 6));
+      expect(m.replacing, isEmpty);
+      final b = m.bookmark;
+      expect((b.book, b.chapter), ('Est', '4'));
+      expect(
+          (b.startVerse, b.startOffset, b.endVerse, b.endOffset), (1, 3, 2, 6));
+      expect(b.exact, 'deux trois. Quatre');
+      // The chapter's text, lines run together, as bookmarks.js reads it.
+      expect(b.prefix, 'ELLEUn ');
+      expect(b.suffix, ' cinq.Six.Sept huit.Neuf.Dix o');
+    });
+
+    test('a selection over bookmarks merges them, keeping the first', () {
+      final first = span(1, 0, 1, 2, id: 'first');
+      final c = chapter([span(17, 0, 18, 3, id: 'second'), first]);
+      final m = c.merge((1, 1), (4, 2));
+      expect(m.replacing, ['first', 'second']);
+      expect(m.bookmark.id, 'first');
+      expect(m.bookmark.createdAt, first.createdAt);
+      expect((m.bookmark.startVerse, m.bookmark.startOffset), (1, 0));
+      expect((m.bookmark.endVerse, m.bookmark.endOffset), (18, 3));
+      expect(m.bookmark.exact,
+          'Un deux trois. Quatre cinq. Six. Sept huit. Neuf. Dix');
+    });
+
+    test('a selection inside a bookmark keeps it whole', () {
+      final c = chapter([span(1, 0, 2, 6, id: 'x')]);
+      final m = c.merge((1, 3), (1, 5));
+      expect(m.bookmark.id, 'x');
+      expect(
+          (m.bookmark.startOffset, m.bookmark.endVerse, m.bookmark.endOffset),
+          (0, 2, 6));
+    });
+  });
 }

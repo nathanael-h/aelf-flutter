@@ -303,3 +303,149 @@ ON `bible_bookmarks` (`book_ref`, `chapter_ref`)''',
     super.dispose();
   }
 }
+
+/// A position in a chapter as displayed: an index into its lines (one per
+/// row of the Bible database) and a character offset into that line's text.
+typedef ChapterPosition = (int line, int offset);
+
+int comparePositions(ChapterPosition a, ChapterPosition b) =>
+    a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2);
+
+/// A bookmark placed on a chapter's lines.
+class PlacedBookmark {
+  PlacedBookmark(this.bookmark, this.start, this.end);
+
+  final BibleBookmark bookmark;
+  final ChapterPosition start;
+  final ChapterPosition end;
+}
+
+/// The bookmarks of one chapter placed on its lines: what the chapter view
+/// highlights, and the selection rules of aelf-dailyreadings' bookmarks.js.
+///
+/// Converts between lines and Android's verse positions. A verse is the
+/// lines sharing its number: `17`, then `17a`, `17b`… (Esther), offsets
+/// running on across them; the unnumbered line some chapters open with
+/// ("ELLE", "Alléluia") is verse 0.
+class ChapterBookmarks {
+  ChapterBookmarks({
+    required this.book,
+    required this.chapter,
+    required List<String> labels,
+    required this.texts,
+    required List<BibleBookmark> bookmarks,
+  }) {
+    var verse = 0, offset = 0;
+    for (var line = 0; line < texts.length; line++) {
+      final number = int.tryParse(_label.firstMatch(labels[line])![1]!);
+      if (number != null && number != verse) {
+        verse = number;
+        offset = 0;
+      }
+      _verse.add(verse);
+      _lineStart.add(offset);
+      offset += texts[line].length;
+    }
+    for (final b in bookmarks) {
+      final start = _toLine(b.startVerse, b.startOffset, isEnd: false);
+      final end = _toLine(b.endVerse, b.endOffset, isEnd: true);
+      // A bookmark the chapter no longer matches is kept, just not shown.
+      if (start == null || end == null) continue;
+      placed.add(PlacedBookmark(b, start, end));
+    }
+    placed.sort((a, b) => comparePositions(a.start, b.start));
+  }
+
+  final String book;
+  final String chapter;
+
+  /// The text of each line, in display order.
+  final List<String> texts;
+
+  final List<PlacedBookmark> placed = [];
+
+  /// Each line's verse number, and where in that verse the line starts.
+  final List<int> _verse = [];
+  final List<int> _lineStart = [];
+
+  /// The line holding [offset] of [verse]. On the boundary between two lines,
+  /// an end stays on the first line, a start moves to the second.
+  ChapterPosition? _toLine(int verse, int offset, {required bool isEnd}) {
+    var line = _verse.indexOf(verse);
+    if (line < 0) return null;
+    bool beyond(int line) {
+      final lineEnd = _lineStart[line] + texts[line].length;
+      return isEnd ? offset > lineEnd : offset >= lineEnd;
+    }
+
+    while (
+        line + 1 < texts.length && _verse[line + 1] == verse && beyond(line)) {
+      line++;
+    }
+    return (line, (offset - _lineStart[line]).clamp(0, texts[line].length));
+  }
+
+  /// The bookmarked ranges of [line]'s text, in order.
+  List<({int start, int end, String id})> segments(int line) => [
+        for (final p in placed)
+          if (p.start.$1 <= line && line <= p.end.$1)
+            (
+              start: p.start.$1 == line ? p.start.$2 : 0,
+              end: p.end.$1 == line ? p.end.$2 : texts[line].length,
+              id: p.bookmark.id,
+            )
+      ];
+
+  /// The bookmarks the range [start]-[end] touches. Touching counts, as in
+  /// bookmarks.js: saving then merges adjacent bookmarks.
+  List<PlacedBookmark> overlapping(
+          ChapterPosition start, ChapterPosition end) =>
+      [
+        for (final p in placed)
+          if (comparePositions(start, p.end) <= 0 &&
+              comparePositions(p.start, end) <= 0)
+            p
+      ];
+
+  /// What saving the selection [start]-[end] stores: one bookmark covering it
+  /// and every bookmark it touches, which it replaces. It keeps the first
+  /// one's id and creation date, so saving over a bookmark edits it.
+  ({BibleBookmark bookmark, List<String> replacing}) merge(
+      ChapterPosition start, ChapterPosition end) {
+    final merged = overlapping(start, end);
+    for (final p in merged) {
+      if (comparePositions(p.start, start) < 0) start = p.start;
+      if (comparePositions(p.end, end) > 0) end = p.end;
+    }
+    final kept = merged.firstOrNull?.bookmark;
+    // The 30 characters around the passage, as bookmarks.js quotes them:
+    // the chapter's text, lines run together.
+    final before =
+        texts.take(start.$1).join() + texts[start.$1].substring(0, start.$2);
+    final after =
+        texts[end.$1].substring(end.$2) + texts.skip(end.$1 + 1).join();
+    return (
+      bookmark: BibleBookmark(
+        id: kept?.id,
+        createdAt: kept?.createdAt,
+        book: book,
+        chapter: chapter,
+        startVerse: _verse[start.$1],
+        startOffset: _lineStart[start.$1] + start.$2,
+        endVerse: _verse[end.$1],
+        endOffset: _lineStart[end.$1] + end.$2,
+        exact: textBetween(start, end),
+        prefix: before.substring(max(0, before.length - 30)),
+        suffix: after.substring(0, min(30, after.length)),
+      ),
+      replacing: [for (final p in merged) p.bookmark.id],
+    );
+  }
+
+  /// The text from [start] to [end], lines joined by a space.
+  String textBetween(ChapterPosition start, ChapterPosition end) => [
+        for (var line = start.$1; line <= end.$1; line++)
+          texts[line].substring(line == start.$1 ? start.$2 : 0,
+              line == end.$1 ? end.$2 : texts[line].length)
+      ].join(' ').trim();
+}

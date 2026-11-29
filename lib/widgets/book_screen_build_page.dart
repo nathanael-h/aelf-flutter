@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:aelf_flutter/utils/bibleDbHelper.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
+import 'package:aelf_flutter/utils/bible_bookmarks.dart';
 import 'package:aelf_flutter/widgets/bible_verse_id.dart';
 import 'package:after_layout/after_layout.dart';
 import 'package:diacritic/diacritic.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SelectionStatus;
 import 'package:provider/provider.dart';
 
 class BuildPage extends StatefulWidget {
@@ -37,10 +41,134 @@ class _BuildPageState extends State<BuildPage>
   // or repeated builds).
   List<int?> _matchKeyIndex = [];
 
+  // Bookmarks (docs/bible-bookmarks.md): this chapter's, placed on its
+  // verses, and what is selected in each verse.
+  late final BibleBookmarks _store = context.read<BibleBookmarks>();
+  late ChapterBookmarks _bookmarks;
+  Map<String, TapGestureRecognizer> _bookmarkTaps = {};
+  late final List<SelectionListenerNotifier> _selection = [
+    for (final _ in widget.verses) SelectionListenerNotifier()
+  ];
+
   @override
   void initState() {
     super.initState();
     _prepareData();
+    _placeBookmarks();
+    _store.addListener(_onBookmarksChanged);
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_onBookmarksChanged);
+    for (final tap in _bookmarkTaps.values) {
+      tap.dispose();
+    }
+    for (final notifier in _selection) {
+      notifier.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onBookmarksChanged() => setState(_placeBookmarks);
+
+  void _placeBookmarks() {
+    final book = widget.verses.firstOrNull?.book ?? '';
+    final chapter = widget.verses.firstOrNull?.chapter ?? '';
+    _bookmarks = ChapterBookmarks(
+      book: book,
+      chapter: chapter,
+      labels: [for (final v in widget.verses) v.verse ?? ''],
+      texts: [for (final v in widget.verses) v.text ?? ''],
+      bookmarks: _store.forChapter(book, chapter),
+    );
+    for (final tap in _bookmarkTaps.values) {
+      tap.dispose();
+    }
+    _bookmarkTaps = {
+      for (final p in _bookmarks.placed)
+        p.bookmark.id: TapGestureRecognizer()
+          ..onTapUp = (details) => _onBookmarkTap(p, details.globalPosition)
+    };
+  }
+
+  /// The selected range, from the first to the last verse holding part of
+  /// the selection, or null when nothing is selected.
+  (ChapterPosition, ChapterPosition)? _selectedRange() {
+    ChapterPosition? start, end;
+    for (var i = 0; i < _selection.length; i++) {
+      final notifier = _selection[i];
+      if (!notifier.registered) continue;
+      final range = notifier.selection.range;
+      if (notifier.selection.status == SelectionStatus.none || range == null) {
+        continue;
+      }
+      // Ranges run backwards when the selection was made backwards, and may
+      // include the space BibleVerseText adds after the verse.
+      final length = (widget.verses[i].text ?? '').length;
+      final from = min(min(range.startOffset, range.endOffset), length);
+      final to = min(max(range.startOffset, range.endOffset), length);
+      if (from == to) continue;
+      start ??= (i, from);
+      end = (i, to);
+    }
+    return start == null ? null : (start, end!);
+  }
+
+  /// The selection toolbar, with the bookmark buttons of aelf-dailyreadings:
+  /// "Ajouter un signet", or "Enregistrer" and "Supprimer" when the
+  /// selection touches bookmarks.
+  Widget _contextMenu(BuildContext context, SelectableRegionState region) {
+    final selected = _selectedRange();
+    final touched = selected == null
+        ? const <PlacedBookmark>[]
+        : _bookmarks.overlapping(selected.$1, selected.$2);
+    void done() {
+      region.hideToolbar();
+      region.clearSelection();
+    }
+
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: region.contextMenuAnchors,
+      buttonItems: [
+        if (selected != null)
+          ContextMenuButtonItem(
+            label: touched.isEmpty ? 'Ajouter un signet' : 'Enregistrer',
+            onPressed: () {
+              done();
+              final merge = _bookmarks.merge(selected.$1, selected.$2);
+              _store.save(merge.bookmark, replacing: merge.replacing);
+            },
+          ),
+        if (touched.isNotEmpty)
+          ContextMenuButtonItem(
+            label: 'Supprimer',
+            onPressed: () {
+              done();
+              _store.delete([for (final p in touched) p.bookmark.id]);
+            },
+          ),
+        // "Tout sélectionner" makes room for them, as on Android.
+        for (final item in region.contextMenuButtonItems)
+          if (item.type != ContextMenuButtonType.selectAll) item,
+      ],
+    );
+  }
+
+  /// Tapping a bookmark offers to delete it. (On Android it turns the
+  /// bookmark back into an editable selection, which Flutter cannot do: to
+  /// extend one, select across it and "Enregistrer".)
+  Future<void> _onBookmarkTap(PlacedBookmark p, Offset position) async {
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final delete = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromRect(
+          position & Size.zero, Offset.zero & overlay.size),
+      items: const [
+        PopupMenuItem(value: true, child: Text('Supprimer le signet')),
+      ],
+    );
+    if (delete == true) await _store.delete([p.bookmark.id]);
   }
 
   /// Prepare search keywords and reference JSON once at startup
@@ -87,6 +215,7 @@ class _BuildPageState extends State<BuildPage>
             final double fontSize = 16.0 * (currentZoom.value / 100);
 
             return SelectionArea(
+              contextMenuBuilder: _contextMenu,
               child: ListView.builder(
                 // IMPORTANT: shrinkWrap allows the list to be used inside scrolling parents
                 shrinkWrap: true,
@@ -106,6 +235,12 @@ class _BuildPageState extends State<BuildPage>
                     text: v.text ?? "",
                     fontSize: fontSize,
                     highlight: isMatch,
+                    selectionNotifier: _selection[index],
+                    marks: [
+                      for (final s in _bookmarks.segments(index))
+                        BibleVerseMark(s.start, s.end,
+                            recognizer: _bookmarkTaps[s.id]),
+                    ],
                   );
                 },
               ),
@@ -172,6 +307,8 @@ class BibleVerse extends StatelessWidget {
   final String text;
   final double fontSize;
   final bool highlight;
+  final List<BibleVerseMark> marks;
+  final SelectionListenerNotifier? selectionNotifier;
 
   const BibleVerse({
     super.key,
@@ -179,6 +316,8 @@ class BibleVerse extends StatelessWidget {
     required this.text,
     required this.fontSize,
     required this.highlight,
+    this.marks = const [],
+    this.selectionNotifier,
   });
 
   @override
@@ -189,11 +328,26 @@ class BibleVerse extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           BibleVerseId(id: id, fontSize: fontSize),
-          BibleVerseText(text: text, fontSize: fontSize, highlight: highlight),
+          BibleVerseText(
+            text: text,
+            fontSize: fontSize,
+            highlight: highlight,
+            marks: marks,
+            selectionNotifier: selectionNotifier,
+          ),
         ],
       ),
     );
   }
+}
+
+/// A bookmarked range of a verse's text, from [start] to [end] (excluded).
+class BibleVerseMark {
+  const BibleVerseMark(this.start, this.end, {this.recognizer});
+
+  final int start;
+  final int end;
+  final GestureRecognizer? recognizer;
 }
 
 class BibleVerseText extends StatelessWidget {
@@ -201,28 +355,63 @@ class BibleVerseText extends StatelessWidget {
   final double fontSize;
   final bool highlight;
 
+  /// Bookmarked ranges, in order.
+  final List<BibleVerseMark> marks;
+
+  /// Reports what is selected in this verse, for the bookmark buttons.
+  final SelectionListenerNotifier? selectionNotifier;
+
   static const double lineHeight = 1.2;
   static const Color highlightColor = Color.fromARGB(130, 223, 118, 118);
+
+  /// The yellow of a bookmarked passage, as in aelf-dailyreadings.
+  static Color bookmarkColor(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFF665200)
+          : const Color(0xFFFFE066);
 
   const BibleVerseText({
     super.key,
     required this.text,
     required this.fontSize,
     required this.highlight,
+    this.marks = const [],
+    this.selectionNotifier,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Text(
-        "$text ",
-        style: TextStyle(
-          color: Theme.of(context).textTheme.bodyMedium?.color,
-          fontSize: fontSize,
-          height: lineHeight,
-          backgroundColor: highlight ? highlightColor : Colors.transparent,
-        ),
+    final markStyle =
+        TextStyle(backgroundColor: bookmarkColor(Theme.of(context).brightness));
+    final spans = <TextSpan>[];
+    var at = 0;
+    for (final mark in marks) {
+      final start = max(mark.start, at), end = min(mark.end, text.length);
+      if (start >= end) continue;
+      spans
+        ..add(TextSpan(text: text.substring(at, start)))
+        ..add(TextSpan(
+            text: text.substring(start, end),
+            style: markStyle,
+            recognizer: mark.recognizer));
+      at = end;
+    }
+    spans.add(TextSpan(text: "${text.substring(at)} "));
+
+    final Widget verse = Text.rich(
+      TextSpan(children: spans),
+      style: TextStyle(
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+        fontSize: fontSize,
+        height: lineHeight,
+        backgroundColor: highlight ? highlightColor : Colors.transparent,
       ),
+    );
+    return Expanded(
+      child: selectionNotifier == null
+          ? verse
+          : SelectionListener(
+              selectionNotifier: selectionNotifier!, child: verse),
     );
   }
 }

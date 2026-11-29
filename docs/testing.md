@@ -50,7 +50,8 @@ test/
   models/        OfficeHeaderInfo.fromApi (the drawer header)
   states/        FeatureFlagsState, CurrentZoom, LiturgyState coherence,
                  offline header helpers (primary celebration, season text)
-  widgets/       extractVerses, drawer visibility, verse alignment, rendering
+  widgets/       extractVerses, drawer visibility, verse alignment, rendering,
+                 Bible bookmarks
   data/          appSections integrity
 ```
 
@@ -196,6 +197,18 @@ both).
   < `10`). Its *compatible with aelf-dailyreadings* group pins the Android
   model: the table is `BibleBookmarkHelper`'s column for column, ids are
   UUIDs, and the JSON vectors are those of Android's `BibleBookmarkTest.kt`.
+  Its `ChapterBookmarks` group covers positions as Android reads them (a
+  verse runs on across its lettered lines, the unlabelled opening line is
+  verse 0) and the merge rule (touching counts; the first bookmark's id is
+  kept; the quoted text and its 30-character context).
+- **`widgets/bible_chapter_bookmarks_test.dart`** — the chapter view
+  (`BuildPage`): a long press (Android) or a mouse selection and right click
+  (Linux) offers "Ajouter un signet" and saves the right verses and offsets;
+  over a bookmark, "Enregistrer" extends it and "Supprimer" deletes it;
+  tapping one offers "Supprimer le signet"; the search highlight is still
+  painted. sqlite needs real time, which a widget test's fake clock does not
+  give: writes started by a tap are let through with `tester.runAsync`
+  (`settleStore`).
 
 ### Shared widgets and the theme
 
