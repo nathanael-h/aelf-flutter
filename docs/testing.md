@@ -46,7 +46,7 @@ test/
   fixtures/      AELF API payloads, shaped exactly as they reach the parsers
   parsers/       MassParser, OfficeParser, InformationParser, routing
   utils/         correctAelfHTML, settings defaults, share URLs, colours,
-                 region sync, current office, user agent
+                 region sync, current office, user agent, Bible bookmarks
   models/        OfficeHeaderInfo.fromApi (the drawer header)
   states/        FeatureFlagsState, CurrentZoom, LiturgyState coherence,
                  offline header helpers (primary celebration, season text)
@@ -180,6 +180,22 @@ font or text direction instead of falling back to French.
   langues anciennes" 3-dot menu entry that drives the psalms/canticles
   preference: hidden outside "mode développé", unhighlighted by default,
   and highlighted (like a selected votive office) after selection.
+
+### Bible bookmarks
+
+Bookmarks are the only user data the Bible keeps, and they are meant to be
+shared with the Android app, so their tests guard against losing them and
+against drifting from Android's model (`docs/bible-bookmarks.md` describes
+both).
+
+- **`utils/bible_bookmarks_test.dart`** — the store, over a real sqlite
+  database (`databaseFactoryFfiNoIsolate`, in memory or in a temporary file):
+  a bookmark survives a restart with every field intact, saving a merge
+  replaces the merged bookmarks, listeners hear every change, and the two
+  sorts ("Ordre Biblique" follows the Bible menu: OT, Psalms, NT; `9A` < `9B`
+  < `10`). Its *compatible with aelf-dailyreadings* group pins the Android
+  model: the table is `BibleBookmarkHelper`'s column for column, ids are
+  UUIDs, and the JSON vectors are those of Android's `BibleBookmarkTest.kt`.
 
 ### Shared widgets and the theme
 
