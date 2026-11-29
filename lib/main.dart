@@ -43,8 +43,22 @@ Future<void> runAelfApp() async {
   // Read before the first frame so providers gating UI on this flag (e.g.
   // FeatureFlagsState / the "Mode défilement" toggle) start with the right
   // value instead of flashing while their own async load is still pending.
+  // Same for the theme and the font, so the app doesn't open on the default
+  // ones and switch to the user's.
+  // FIXME: the native launch screen, shown before the Flutter engine draws
+  // its first frame, is still the template's white one, by day as by night:
+  // a dark theme user briefly sees white before the app. Add a dark variant
+  // used when the system is dark (Android `res/drawable-night/
+  // launch_background.xml`, iOS `LaunchScreen.storyboard`). A theme forced
+  // in the app can't reach that native screen, though.
   final offlineLiturgyEnabled = await getFeatureOfflineLiturgy();
-  runApp(MyApp(initialOfflineLiturgyEnabled: offlineLiturgyEnabled));
+  final themeMode = await getThemeMode();
+  final classicDisplay = await getClassicDisplay();
+  runApp(MyApp(
+    initialOfflineLiturgyEnabled: offlineLiturgyEnabled,
+    initialThemeMode: themeMode,
+    initialClassicDisplay: classicDisplay,
+  ));
   // Initialize FFI
   sqfliteFfiInit();
   // Change the default factory
@@ -55,8 +69,14 @@ Future<void> runAelfApp() async {
 
 class MyApp extends StatelessWidget {
   final bool? initialOfflineLiturgyEnabled;
+  final ThemeMode? initialThemeMode;
+  final bool? initialClassicDisplay;
 
-  MyApp({super.key, this.initialOfflineLiturgyEnabled});
+  MyApp(
+      {super.key,
+      this.initialOfflineLiturgyEnabled,
+      this.initialThemeMode,
+      this.initialClassicDisplay});
 
   // This widget is the root of your application.
 
@@ -88,7 +108,9 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<TonePlayer>(create: (_) => TonePlayer()),
       ],
       child: ChangeNotifierProvider(
-        create: (_) => ThemeNotifier(),
+        create: (_) => ThemeNotifier(
+            initialThemeMode: initialThemeMode,
+            initialClassicDisplay: initialClassicDisplay),
         child: MaterialApp(
             debugShowCheckedModeBanner: false,
             onGenerateRoute: (settings) {
@@ -123,11 +145,13 @@ class MyApp extends StatelessWidget {
             ],
             // Use builder to inject the dynamic theme without rebuilding MaterialApp.
             // This prevents open overlays (popups, dialogs) from being dismissed
-            // when the theme changes.
+            // when the theme changes. platformBrightnessOf rebuilds it as soon
+            // as the system's setting changes, for the system theme mode.
             builder: (context, child) {
               return Consumer<ThemeNotifier>(
                 builder: (context, notifier, _) => Theme(
-                  data: notifier.currentTheme,
+                  data: notifier
+                      .themeFor(MediaQuery.platformBrightnessOf(context)),
                   child: child!,
                 ),
               );

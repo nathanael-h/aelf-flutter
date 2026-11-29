@@ -160,10 +160,11 @@ void main() {
       final notifier = ThemeNotifier();
       await pumpEventQueue();
 
-      expect(notifier.darkTheme, isTrue,
+      expect(notifier.themeMode, ThemeMode.dark,
           reason: 'the app has always opened dark; changing it is a product '
               'decision, not an accident');
-      expect(notifier.currentTheme.brightness, Brightness.dark);
+      expect(notifier.themeFor(Brightness.light).brightness, Brightness.dark,
+          reason: 'a forced dark theme ignores the system');
     });
 
     test('starts with the sans-serif font', () async {
@@ -173,7 +174,8 @@ void main() {
       await pumpEventQueue();
 
       expect(notifier.classicDisplay, isFalse);
-      expect(notifier.currentTheme.textTheme.bodyMedium?.fontFamily,
+      expect(
+          notifier.themeFor(Brightness.light).textTheme.bodyMedium?.fontFamily,
           dark.textTheme.bodyMedium?.fontFamily,
           reason: 'the modern display leaves the font to the platform');
     });
@@ -185,18 +187,100 @@ void main() {
       await pumpEventQueue();
 
       expect(notifier.classicDisplay, isTrue);
-      expect(notifier.currentTheme.textTheme.bodyMedium?.fontFamily,
+      expect(
+          notifier.themeFor(Brightness.light).textTheme.bodyMedium?.fontFamily,
           'LibertinusSerif');
     });
 
-    test('restores a stored light-mode preference', () async {
-      SharedPreferences.setMockInitialValues({'theme': false});
+    test('opens on the preloaded theme and font, with no switch once loaded',
+        () async {
+      // runAelfApp reads them before the first frame: the app must not open
+      // on the defaults (dark, sans-serif) and then switch to the user's.
+      SharedPreferences.setMockInitialValues(
+          {keyThemeMode: 'system', keyClassicDisplay: true});
+
+      final notifier = ThemeNotifier(
+          initialThemeMode: await getThemeMode(),
+          initialClassicDisplay: await getClassicDisplay());
+      expect(notifier.themeMode, ThemeMode.system, reason: 'the first frame');
+      expect(notifier.classicDisplay, isTrue, reason: 'the first frame');
+
+      await pumpEventQueue();
+      expect(notifier.themeMode, ThemeMode.system);
+      expect(notifier.classicDisplay, isTrue);
+    });
+
+    test('getThemeMode migrates the former switch for the first frame too',
+        () async {
+      SharedPreferences.setMockInitialValues({keyLegacyDarkTheme: false});
+      expect(await getThemeMode(), ThemeMode.light);
+    });
+
+    test('restores a stored theme mode', () async {
+      for (final mode in ThemeMode.values) {
+        SharedPreferences.setMockInitialValues({keyThemeMode: mode.name});
+
+        final notifier = ThemeNotifier();
+        await pumpEventQueue();
+
+        expect(notifier.themeMode, mode);
+      }
+    });
+
+    test('the system mode follows the system brightness', () async {
+      SharedPreferences.setMockInitialValues({keyThemeMode: 'system'});
 
       final notifier = ThemeNotifier();
       await pumpEventQueue();
 
-      expect(notifier.darkTheme, isFalse);
-      expect(notifier.currentTheme.brightness, Brightness.light);
+      expect(notifier.themeFor(Brightness.light).brightness, Brightness.light);
+      expect(notifier.themeFor(Brightness.dark).brightness, Brightness.dark);
+    });
+
+    test('a forced light theme ignores the system', () async {
+      SharedPreferences.setMockInitialValues({keyThemeMode: 'light'});
+
+      final notifier = ThemeNotifier();
+      await pumpEventQueue();
+
+      expect(notifier.themeFor(Brightness.dark).brightness, Brightness.light);
+    });
+
+    test('migrates the former dark mode switch', () async {
+      // Stored as a bool under 'theme' before the system option existed.
+      expect(keyLegacyDarkTheme, 'theme');
+      for (final (legacyDark, mode) in [
+        (false, ThemeMode.light),
+        (true, ThemeMode.dark),
+      ]) {
+        SharedPreferences.setMockInitialValues(
+            {keyLegacyDarkTheme: legacyDark});
+
+        final notifier = ThemeNotifier();
+        await pumpEventQueue();
+
+        expect(notifier.themeMode, mode, reason: 'theme: $legacyDark');
+      }
+    });
+
+    test('a theme mode chosen since wins over the former switch', () async {
+      SharedPreferences.setMockInitialValues(
+          {keyLegacyDarkTheme: false, keyThemeMode: 'system'});
+
+      final notifier = ThemeNotifier();
+      await pumpEventQueue();
+
+      expect(notifier.themeMode, ThemeMode.system);
+    });
+
+    test('an unknown stored mode falls back to the former switch', () async {
+      SharedPreferences.setMockInitialValues(
+          {keyLegacyDarkTheme: false, keyThemeMode: 'sepia'});
+
+      final notifier = ThemeNotifier();
+      await pumpEventQueue();
+
+      expect(notifier.themeMode, ThemeMode.light);
     });
 
     test('restores a stored serif preference, shared with the settings screen',
@@ -215,22 +299,53 @@ void main() {
     setUp(() =>
         SharedPreferences.setMockInitialValues({keyClassicDisplay: false}));
 
-    test('toggleTheme flips brightness, notifies and persists', () async {
+    test('setThemeMode changes the theme, notifies and persists', () async {
       final notifier = ThemeNotifier();
       await pumpEventQueue();
 
       var notifications = 0;
       notifier.addListener(() => notifications++);
 
-      notifier.toggleTheme();
+      notifier.setThemeMode(ThemeMode.light);
       await pumpEventQueue();
 
-      expect(notifier.darkTheme, isFalse);
-      expect(notifier.currentTheme.brightness, Brightness.light);
+      expect(notifier.themeMode, ThemeMode.light);
+      expect(notifier.themeFor(Brightness.dark).brightness, Brightness.light);
       expect(notifications, 1);
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('theme'), isFalse);
+      expect(prefs.getString(keyThemeMode), 'light');
+
+      final reloaded = ThemeNotifier();
+      await pumpEventQueue();
+      expect(reloaded.themeMode, ThemeMode.light,
+          reason: 'the choice survives a restart');
+    });
+
+    test('a migrated choice is kept once another mode is chosen', () async {
+      SharedPreferences.setMockInitialValues({keyLegacyDarkTheme: false});
+      final notifier = ThemeNotifier();
+      await pumpEventQueue();
+
+      notifier.setThemeMode(ThemeMode.system);
+      await pumpEventQueue();
+
+      final reloaded = ThemeNotifier();
+      await pumpEventQueue();
+      expect(reloaded.themeMode, ThemeMode.system,
+          reason: 'the former switch no longer applies once a mode is stored');
+    });
+
+    test('changing the font does not pin the theme mode', () async {
+      final notifier = ThemeNotifier();
+      await pumpEventQueue();
+
+      notifier.toggleClassicDisplay();
+      await pumpEventQueue();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(keyThemeMode), isNull,
+          reason: 'an untouched theme keeps following the default');
     });
 
     test('toggleClassicDisplay swaps the font family across the text theme',
@@ -245,7 +360,7 @@ void main() {
       expect(await getClassicDisplay(), isTrue,
           reason: 'the settings screen reads the same key');
 
-      final textTheme = notifier.currentTheme.textTheme;
+      final textTheme = notifier.themeFor(Brightness.light).textTheme;
       for (final style in [
         textTheme.bodySmall,
         textTheme.bodyMedium,
@@ -268,7 +383,12 @@ void main() {
       await pumpEventQueue();
 
       expect(notifier.classicDisplay, isTrue);
-      expect(notifier.currentTheme.primaryTextTheme.bodyLarge?.fontFamily,
+      expect(
+          notifier
+              .themeFor(Brightness.light)
+              .primaryTextTheme
+              .bodyLarge
+              ?.fontFamily,
           'LibertinusSerif');
     });
 
@@ -277,18 +397,22 @@ void main() {
       await pumpEventQueue();
       notifier.toggleClassicDisplay();
 
-      final features =
-          notifier.currentTheme.textTheme.bodyMedium?.fontFeatures ?? [];
+      final features = notifier
+              .themeFor(Brightness.light)
+              .textTheme
+              .bodyMedium
+              ?.fontFeatures ??
+          [];
       expect(features.map((f) => f.feature), containsAll(['liga', 'calt']));
     });
 
     test('both displays share the same line height', () async {
       final notifier = ThemeNotifier();
       await pumpEventQueue();
-      final classic = notifier.currentTheme.textTheme.bodyMedium;
+      final classic = notifier.themeFor(Brightness.light).textTheme.bodyMedium;
 
       notifier.toggleClassicDisplay();
-      final modern = notifier.currentTheme.textTheme.bodyMedium;
+      final modern = notifier.themeFor(Brightness.light).textTheme.bodyMedium;
 
       expect(classic?.fontFamily, isNot(modern?.fontFamily));
       expect(modern?.height, classic?.height);
@@ -304,7 +428,8 @@ void main() {
       await pumpEventQueue();
 
       expect(notifier.classicDisplay, isFalse);
-      expect(notifier.currentTheme.textTheme.bodyMedium?.fontFamily,
+      expect(
+          notifier.themeFor(Brightness.light).textTheme.bodyMedium?.fontFamily,
           dark.textTheme.bodyMedium?.fontFamily,
           reason: 'the modern display leaves the font to the platform');
     });
@@ -317,32 +442,32 @@ void main() {
       await pumpEventQueue();
 
       expect(notifier.classicDisplay, isTrue);
-      expect(notifier.darkTheme, isTrue,
+      expect(notifier.themeMode, ThemeMode.dark,
           reason: 'changing the font must not change the theme');
 
-      notifier.toggleTheme();
+      notifier.setThemeMode(ThemeMode.light);
       await pumpEventQueue();
 
-      expect(notifier.darkTheme, isFalse);
+      expect(notifier.themeMode, ThemeMode.light);
       expect(notifier.classicDisplay, isTrue,
           reason: 'changing the theme must not change the font');
     });
   });
 
-  group('currentTheme keeps everything the widgets depend on', () {
+  group('themeFor keeps everything the widgets depend on', () {
     // Start from the sans-serif font so every toggle has a known direction.
     setUp(() =>
         SharedPreferences.setMockInitialValues({keyClassicDisplay: false}));
 
     test('the extensions survive the font override', () async {
-      // currentTheme rebuilds the theme through copyWith; dropping the
+      // themeFor rebuilds the theme through copyWith; dropping the
       // extensions there would silently change every liturgical colour.
       for (final serif in [false, true]) {
         final notifier = ThemeNotifier();
         await pumpEventQueue();
         if (serif) notifier.toggleClassicDisplay();
 
-        final theme = notifier.currentTheme;
+        final theme = notifier.themeFor(Brightness.light);
         expect(theme.extension<AelfLectureColors>(), isNotNull,
             reason: 'serif=$serif');
         expect(theme.extension<AelfLiturgicalColors>(), isNotNull,
@@ -354,9 +479,11 @@ void main() {
       final notifier = ThemeNotifier();
       await pumpEventQueue();
 
-      final sansColor = notifier.currentTheme.textTheme.bodyMedium?.color;
+      final sansColor =
+          notifier.themeFor(Brightness.light).textTheme.bodyMedium?.color;
       notifier.toggleClassicDisplay();
-      final serifColor = notifier.currentTheme.textTheme.bodyMedium?.color;
+      final serifColor =
+          notifier.themeFor(Brightness.light).textTheme.bodyMedium?.color;
 
       expect(serifColor, sansColor,
           reason: 'the font switch must not restyle the text colour');

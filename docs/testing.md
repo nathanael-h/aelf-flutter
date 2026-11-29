@@ -199,8 +199,15 @@ The theme's two `ThemeExtension`s are the subtle part. Widgets reach them
 through `AelfLectureColors.of` / `AelfLiturgicalColors.of`, which **fall back
 to a hardcoded palette** when the extension is missing rather than failing — so
 forgetting to register one on a theme changes colours silently. The tests
-assert both themes carry both extensions, and that `ThemeNotifier.currentTheme`
+assert both themes carry both extensions, and that `ThemeNotifier.themeFor`
 keeps them through its `copyWith`.
+
+The theme is light, dark or the system's (`ThemeNotifier.themeMode`, stored as
+`theme_mode`), dark by default. Before the system option it was a bool under
+`theme`; the tests pin that this former choice still carries over when no mode
+is stored, that a mode chosen since takes over, and that the theme and font
+`runAelfApp` reads before the first frame are the ones the app opens on (no
+flash of the defaults).
 
 `LeftMenuOfficeHeader` is the clearest shared surface: the same widget renders
 the header whether the office came from the API or from `offline_liturgy`,
@@ -236,6 +243,7 @@ its own report in `build/test-results/integration-<file>.xml`.
 | `app_launch_test.dart` | the app boots, the shell renders, navigation works | blocking |
 | `online_liturgy_test.dart` | with the flag off, every online office opens; nothing offline leaks in | blocking |
 | `feature_flag_test.dart` | fresh install is on the offline offices; the menu swaps correctly both ways | blocking |
+| `theme_mode_test.dart` | the former dark mode choice carries over; the light/dark/system choice, in the settings and the 3-dot menu, changes the theme | blocking |
 | `offline_liturgy_test.dart` | the in-development offline offices | non-blocking |
 
 `offline_liturgy_test.dart` is `allow_failure: true`: a half-finished offline

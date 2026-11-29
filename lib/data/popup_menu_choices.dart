@@ -26,21 +26,38 @@ Widget _crossIcon(Color? color) => SizedBox(
 
 // Proper widget so a fresh element is created each time the popup opens,
 // rather than reusing a global Consumer singleton.
-class _DarkModeSwitch extends StatelessWidget {
-  const _DarkModeSwitch();
+class _ThemeModeChoice extends StatelessWidget {
+  const _ThemeModeChoice();
 
+  static const _modes = [
+    (ThemeMode.light, Icons.light_mode, 'Clair'),
+    (ThemeMode.dark, Icons.dark_mode, 'Sombre'),
+    (ThemeMode.system, Icons.brightness_auto, 'Système'),
+  ];
+
+  // ToggleButtons rather than a SegmentedButton: its segments can't be
+  // narrowed below a TextButton's minimum width, too wide beside the entry's
+  // icon and title in the menu's width.
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeNotifier>(
-      builder: (context, notifier, child) {
-        return Switch(
-          value: notifier.darkTheme,
-          onChanged: (value) {
-            notifier.toggleTheme();
-            Navigator.of(context).pop();
-          },
-        );
+    final theme = Theme.of(context);
+    final themeMode = context.watch<ThemeNotifier>().themeMode;
+    return ToggleButtons(
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 28),
+      borderRadius: BorderRadius.circular(4),
+      color: theme.textTheme.bodyMedium?.color,
+      // The AELF red, by day as by night
+      fillColor: theme.colorScheme.secondary,
+      selectedColor: Colors.white,
+      isSelected: [for (final (mode, _, _) in _modes) mode == themeMode],
+      onPressed: (index) {
+        context.read<ThemeNotifier>().setThemeMode(_modes[index].$1);
+        Navigator.of(context).pop();
       },
+      children: [
+        for (final (_, icon, label) in _modes)
+          Tooltip(message: label, child: Icon(icon, size: 18)),
+      ],
     );
   }
 }
@@ -96,9 +113,9 @@ List<PopupMenuChoice> buildPopupMenuChoices(BuildContext context) {
 
   return <PopupMenuChoice>[
     const PopupMenuChoice(
-      title: 'Mode nuit',
+      title: 'Thème',
       icon: Icons.dark_mode_outlined,
-      widget: _DarkModeSwitch(),
+      widget: _ThemeModeChoice(),
     ),
     if (offlineLiturgyEnabled) ...[
       const PopupMenuChoice(

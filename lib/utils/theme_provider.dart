@@ -329,21 +329,39 @@ ThemeData dark = ThemeData(
   ),
 );
 
-class ThemeNotifier extends ChangeNotifier {
-  final String key = "theme";
-  SharedPreferences? _pref;
-  bool _darkTheme = true;
-  bool _classicDisplay = false;
+/// The stored theme mode. Read before the first frame (see `runAelfApp`) so
+/// the app doesn't open on one theme and switch to another.
+Future<ThemeMode> getThemeMode() async {
+  final prefs = await SharedPreferences.getInstance();
+  return ThemeMode.values.asNameMap()[prefs.getString(keyThemeMode)] ??
+      // Not chosen since the system option came: the former dark mode
+      // switch's value, dark if it was never touched either.
+      ((prefs.getBool(keyLegacyDarkTheme) ?? true)
+          ? ThemeMode.dark
+          : ThemeMode.light);
+}
 
-  bool get darkTheme => _darkTheme;
+class ThemeNotifier extends ChangeNotifier {
+  ThemeMode _themeMode;
+  bool _classicDisplay;
+
+  /// Forced light, forced dark, or following the system's setting.
+  ThemeMode get themeMode => _themeMode;
 
   /// Classic display: Libertinus Serif text and calligraphic R/, V/, A/
   /// symbols. Otherwise modern display: Roboto Liturgy text and sans-serif
   /// symbols.
   bool get classicDisplay => _classicDisplay;
 
-  ThemeData get currentTheme {
-    final base = _darkTheme ? dark : light;
+  /// The theme to show; [platformBrightness] (the system's setting, see
+  /// [MediaQuery.platformBrightnessOf]) only decides in [ThemeMode.system].
+  ThemeData themeFor(Brightness platformBrightness) {
+    final isDark = switch (_themeMode) {
+      ThemeMode.light => false,
+      ThemeMode.dark => true,
+      ThemeMode.system => platformBrightness == Brightness.dark,
+    };
+    final base = isDark ? dark : light;
     // TEST: system font instead of RobotoLiturgy for the modern display.
     // '.SF Pro Text' is Apple's private name for resolving to the actual San
     // Francisco system font without bundling it; null falls back to
@@ -398,37 +416,34 @@ class ThemeNotifier extends ChangeNotifier {
     );
   }
 
-  ThemeNotifier() {
+  /// The initial values, read before the first frame, avoid a flash of the
+  /// defaults while the stored ones load.
+  ThemeNotifier({ThemeMode? initialThemeMode, bool? initialClassicDisplay})
+      : _themeMode = initialThemeMode ?? ThemeMode.dark,
+        _classicDisplay = initialClassicDisplay ?? false {
     _loadFromPrefs();
   }
 
-  void toggleTheme() {
-    _darkTheme = !_darkTheme;
-    _saveToPrefs();
+  void setThemeMode(ThemeMode mode) {
+    _themeMode = mode;
+    _saveThemeMode();
     notifyListeners();
   }
 
   void toggleClassicDisplay() {
     _classicDisplay = !_classicDisplay;
-    _saveToPrefs();
+    setClassicDisplay(_classicDisplay);
     notifyListeners();
   }
 
-  // _initPref() is to iniliaze  the _pref variable
-  Future<void> _initPrefs() async {
-    _pref ??= await SharedPreferences.getInstance();
-  }
-
   Future<void> _loadFromPrefs() async {
-    await _initPrefs();
-    _darkTheme = _pref!.getBool(key) ?? true;
+    _themeMode = await getThemeMode();
     _classicDisplay = await getClassicDisplay();
     notifyListeners();
   }
 
-  Future<void> _saveToPrefs() async {
-    await _initPrefs();
-    _pref!.setBool(key, _darkTheme);
-    await setClassicDisplay(_classicDisplay);
+  Future<void> _saveThemeMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(keyThemeMode, _themeMode.name);
   }
 }

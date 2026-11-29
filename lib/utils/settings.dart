@@ -11,6 +11,11 @@ final String keyScrollMode = 'use_scroll_mode';
 // Kept under its original name so the choice made when this setting only
 // switched the font carries over.
 final String keyClassicDisplay = 'use_serif_font';
+// 'light', 'dark' or 'system' (a ThemeMode's name).
+final String keyThemeMode = 'theme_mode';
+// The former dark mode switch, a bool: still read while keyThemeMode is
+// unset, so the choice made with it carries over.
+final String keyLegacyDarkTheme = 'theme';
 final String keyLastBibleBook = 'keyLastBibleBook';
 final String keyLastBibleChapter = 'keyLastBibleChapter';
 final String keyOfflineGeolocation = 'feature_offline_geolocation';

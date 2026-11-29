@@ -142,6 +142,7 @@ integration-test:
     integration_test/app_launch_test.dart
     integration_test/online_liturgy_test.dart
     integration_test/feature_flag_test.dart
+    integration_test/theme_mode_test.dart
 
 integration-test-offline:
   extends: [ .integration-test, .integration-test-rules ]

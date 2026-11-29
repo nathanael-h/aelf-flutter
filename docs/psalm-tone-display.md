@@ -93,7 +93,7 @@ When a psalm has more than one associated tone (`svgData.length > 1`), `PsalmTon
 |---|---|---|
 | SVG enabled | `psalm_svg_enabled` | `LiturgyState.psalmSvgEnabled` |
 | Serif font | (ThemeNotifier) | `ThemeNotifier.serifFont` |
-| Dark theme | (ThemeNotifier) | `ThemeNotifier.darkTheme` |
+| Theme (light/dark/system) | `theme_mode` | `ThemeNotifier.themeMode` |
 
 Changing `psalmSvgEnabled` in the settings screen calls `LiturgyState.updatePsalmSvgEnabled()`, which persists to `SharedPreferences` and calls `notifyListeners()`. `BaseOfficeViewState` listens to `LiturgyState` and reloads the office when the value changes. The former choice between the Paris and Emmanuel seminaries (`psalm_svg_source`) is removed from the preferences at startup.
 

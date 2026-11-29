@@ -241,6 +241,36 @@ class SettingsMenuState extends State<SettingsMenu> {
             );
           },
         ),
+        ListTile(
+          contentPadding: const EdgeInsets.only(left: 54, right: 16),
+          title: const Text('Thème'),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SegmentedButton<ThemeMode>(
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor:
+                        Theme.of(context).colorScheme.primary,
+                    selectedForegroundColor:
+                        Theme.of(context).colorScheme.onPrimary,
+                  ),
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.light, label: Text('Clair')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Sombre')),
+                    ButtonSegment(
+                        value: ThemeMode.system, label: Text('Système')),
+                  ],
+                  selected: {context.watch<ThemeNotifier>().themeMode},
+                  onSelectionChanged: (selection) => context
+                      .read<ThemeNotifier>()
+                      .setThemeMode(selection.first),
+                ),
+              ],
+            ),
+          ),
+        ),
         SwitchListTile(
           contentPadding: const EdgeInsets.only(left: 16),
           secondary: _rowIcon(Icons.text_format),
