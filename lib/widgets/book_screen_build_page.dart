@@ -18,6 +18,7 @@ class BuildPage extends StatefulWidget {
     required this.keywords,
     required this.keys,
     required this.reference,
+    this.targetBookmarkId,
   });
 
   final List<Verse> verses;
@@ -25,12 +26,15 @@ class BuildPage extends StatefulWidget {
   final List<GlobalKey> keys;
   final String reference;
 
+  /// A bookmark to scroll to and flash, when opened from the bookmarks tab.
+  final String? targetBookmarkId;
+
   @override
   State<BuildPage> createState() => _BuildPageState();
 }
 
 class _BuildPageState extends State<BuildPage>
-    with AfterLayoutMixin<BuildPage> {
+    with AfterLayoutMixin<BuildPage>, SingleTickerProviderStateMixin {
   // Optimization: Store processed data to avoid heavy re-calculating in build()
   List<dynamic> _parsedReference = [];
   List<String> _cleanedKeywords = [];
@@ -50,16 +54,31 @@ class _BuildPageState extends State<BuildPage>
     for (final _ in widget.verses) SelectionListenerNotifier()
   ];
 
+  // The bookmark opened from the bookmarks tab, scrolled to once and
+  // flashed. Every verse keeps the same key from the first build: a key
+  // appearing later would rebuild the verse, and its SelectionListener.
+  late final List<GlobalKey> _verseKeys = [
+    for (var i = 0; i < widget.verses.length; i++)
+      _matchKeyIndex[i] == null ? GlobalKey() : widget.keys[_matchKeyIndex[i]!]
+  ];
+  AnimationController? _flash;
+  bool _targetShown = false;
+
   @override
   void initState() {
     super.initState();
     _prepareData();
+    if (widget.targetBookmarkId != null) {
+      _flash = AnimationController(
+          vsync: this, duration: const Duration(seconds: 3));
+    }
     _placeBookmarks();
     _store.addListener(_onBookmarksChanged);
   }
 
   @override
   void dispose() {
+    _flash?.dispose();
     _store.removeListener(_onBookmarksChanged);
     for (final tap in _bookmarkTaps.values) {
       tap.dispose();
@@ -90,6 +109,19 @@ class _BuildPageState extends State<BuildPage>
         p.bookmark.id: TapGestureRecognizer()
           ..onTapUp = (details) => _onBookmarkTap(p, details.globalPosition)
     };
+
+    final target = _bookmarks.placed
+        .where((p) => p.bookmark.id == widget.targetBookmarkId)
+        .firstOrNull;
+    if (target != null && !_targetShown) {
+      _targetShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final verse = _verseKeys[target.start.$1].currentContext;
+        if (!mounted || verse == null) return;
+        Scrollable.ensureVisible(verse, alignment: 0.2);
+        _flash?.forward(from: 0);
+      });
+    }
   }
 
   /// The selected range, from the first to the last verse holding part of
@@ -229,18 +261,22 @@ class _BuildPageState extends State<BuildPage>
                   final int? keyIndex = _matchKeyIndex[index];
                   final bool isMatch = keyIndex != null;
 
+                  final marks = [
+                    for (final s in _bookmarks.segments(index))
+                      BibleVerseMark(s.start, s.end,
+                          recognizer: _bookmarkTaps[s.id],
+                          flash: s.id == widget.targetBookmarkId),
+                  ];
+
                   return BibleVerse(
-                    key: isMatch ? widget.keys[keyIndex] : null,
+                    key: _verseKeys[index],
                     id: v.verse ?? "",
                     text: v.text ?? "",
                     fontSize: fontSize,
                     highlight: isMatch,
                     selectionNotifier: _selection[index],
-                    marks: [
-                      for (final s in _bookmarks.segments(index))
-                        BibleVerseMark(s.start, s.end,
-                            recognizer: _bookmarkTaps[s.id]),
-                    ],
+                    marks: marks,
+                    flash: marks.any((m) => m.flash) ? _flash : null,
                   );
                 },
               ),
@@ -309,6 +345,7 @@ class BibleVerse extends StatelessWidget {
   final bool highlight;
   final List<BibleVerseMark> marks;
   final SelectionListenerNotifier? selectionNotifier;
+  final Animation<double>? flash;
 
   const BibleVerse({
     super.key,
@@ -318,6 +355,7 @@ class BibleVerse extends StatelessWidget {
     required this.highlight,
     this.marks = const [],
     this.selectionNotifier,
+    this.flash,
   });
 
   @override
@@ -334,6 +372,7 @@ class BibleVerse extends StatelessWidget {
             highlight: highlight,
             marks: marks,
             selectionNotifier: selectionNotifier,
+            flash: flash,
           ),
         ],
       ),
@@ -343,11 +382,15 @@ class BibleVerse extends StatelessWidget {
 
 /// A bookmarked range of a verse's text, from [start] to [end] (excluded).
 class BibleVerseMark {
-  const BibleVerseMark(this.start, this.end, {this.recognizer});
+  const BibleVerseMark(this.start, this.end,
+      {this.recognizer, this.flash = false});
 
   final int start;
   final int end;
   final GestureRecognizer? recognizer;
+
+  /// Pulses with [BibleVerseText.flash]: the bookmark just opened.
+  final bool flash;
 }
 
 class BibleVerseText extends StatelessWidget {
@@ -361,6 +404,9 @@ class BibleVerseText extends StatelessWidget {
   /// Reports what is selected in this verse, for the bookmark buttons.
   final SelectionListenerNotifier? selectionNotifier;
 
+  /// Drives the pulse of the [BibleVerseMark.flash] marks.
+  final Animation<double>? flash;
+
   static const double lineHeight = 1.2;
   static const Color highlightColor = Color.fromARGB(130, 223, 118, 118);
 
@@ -370,6 +416,11 @@ class BibleVerseText extends StatelessWidget {
           ? const Color(0xFF665200)
           : const Color(0xFFFFE066);
 
+  /// The opacity of a flashing bookmark over [flash]'s run, from 0 to 1:
+  /// full, faint, full, faint, full, as Android's `aelf-bookmark-flash`.
+  static double flashOpacity(double t) =>
+      0.15 + 0.85 * (0.5 + 0.5 * cos(4 * pi * t));
+
   const BibleVerseText({
     super.key,
     required this.text,
@@ -377,12 +428,28 @@ class BibleVerseText extends StatelessWidget {
     required this.highlight,
     this.marks = const [],
     this.selectionNotifier,
+    this.flash,
   });
 
   @override
   Widget build(BuildContext context) {
-    final markStyle =
-        TextStyle(backgroundColor: bookmarkColor(Theme.of(context).brightness));
+    final flash = this.flash;
+    final Widget verse = flash == null
+        ? _paragraph(context, 1)
+        : AnimatedBuilder(
+            animation: flash,
+            builder: (context, _) =>
+                _paragraph(context, flashOpacity(flash.value)));
+    return Expanded(
+      child: selectionNotifier == null
+          ? verse
+          : SelectionListener(
+              selectionNotifier: selectionNotifier!, child: verse),
+    );
+  }
+
+  Widget _paragraph(BuildContext context, double flashOpacity) {
+    final color = bookmarkColor(Theme.of(context).brightness);
     final spans = <TextSpan>[];
     var at = 0;
     for (final mark in marks) {
@@ -392,13 +459,15 @@ class BibleVerseText extends StatelessWidget {
         ..add(TextSpan(text: text.substring(at, start)))
         ..add(TextSpan(
             text: text.substring(start, end),
-            style: markStyle,
+            style: TextStyle(
+                backgroundColor:
+                    mark.flash ? color.withValues(alpha: flashOpacity) : color),
             recognizer: mark.recognizer));
       at = end;
     }
     spans.add(TextSpan(text: "${text.substring(at)} "));
 
-    final Widget verse = Text.rich(
+    return Text.rich(
       TextSpan(children: spans),
       style: TextStyle(
         color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -406,12 +475,6 @@ class BibleVerseText extends StatelessWidget {
         height: lineHeight,
         backgroundColor: highlight ? highlightColor : Colors.transparent,
       ),
-    );
-    return Expanded(
-      child: selectionNotifier == null
-          ? verse
-          : SelectionListener(
-              selectionNotifier: selectionNotifier!, child: verse),
     );
   }
 }

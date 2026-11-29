@@ -209,6 +209,10 @@ both).
   painted. sqlite needs real time, which a widget test's fake clock does not
   give: writes started by a tap are let through with `tester.runAsync`
   (`settleStore`).
+- **`widgets/bible_bookmarks_screen_test.dart`** — the Bible menu's 4th tab:
+  the empty hint, the two sorts, what a bookmark shows, and opening one, over
+  the real `assets/bible.db` (opened read-only into `BibleDbSqfProvider`):
+  the chapter opens scrolled to the bookmark, which flashes, then settles.
 
 ### Shared widgets and the theme
 
@@ -265,6 +269,7 @@ its own report in `build/test-results/integration-<file>.xml`.
 | `app_launch_test.dart` | the app boots, the shell renders, navigation works | blocking |
 | `online_liturgy_test.dart` | with the flag off, every online office opens; nothing offline leaks in | blocking |
 | `feature_flag_test.dart` | fresh install is on the offline offices; the menu swaps correctly both ways | blocking |
+| `bible_bookmarks_test.dart` | a Bible bookmark is created from a selection, listed in the bookmarks tab, opened and deleted | blocking |
 | `offline_liturgy_test.dart` | the in-development offline offices | non-blocking |
 
 `offline_liturgy_test.dart` is `allow_failure: true`: a half-finished offline

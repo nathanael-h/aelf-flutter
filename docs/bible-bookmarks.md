@@ -14,8 +14,9 @@ Code map:
 | `BibleBookmarks` | `lib/utils/bible_bookmarks.dart` | The store: `bible_bookmarks.db`, kept in memory, a `ChangeNotifier` provided app-wide by `main.dart` |
 | `compareBibleOrder`, `compareLabels` | `lib/utils/bible_bookmarks.dart` | The "Ordre Biblique" sort |
 | `ChapterBookmarks` | `lib/utils/bible_bookmarks.dart` | One chapter's bookmarks placed on its lines; Android positions ↔ lines; the merge rule |
-| `BuildPage` | `lib/widgets/book_screen_build_page.dart` | The chapter view: selection toolbar, tap on a bookmark |
+| `BuildPage` | `lib/widgets/book_screen_build_page.dart` | The chapter view: selection toolbar, tap on a bookmark, opening on one |
 | `BibleVerseText` | `lib/widgets/book_screen_build_page.dart` | Paints the bookmarked ranges, reports what is selected |
+| `BibleBookmarksScreen` | `lib/app_screens/bible_bookmarks_screen.dart` | The Bible menu's 4th tab |
 
 ## Data: the Android model
 
@@ -117,3 +118,25 @@ was. Tapping one opens a menu with **Supprimer le signet**.
 - **Deleting from a selection** deletes every bookmark it touches; Android
   deletes the first one.
 - A bookmark whose verses are not in the chapter is kept, not shown.
+
+## Bible menu tab
+
+The Bible menu gets a 4th tab, a bookmark icon, as on Android:
+
+- **Empty**: Android's hint ("Aucun signet... pour le moment 😇", then how to
+  create one).
+- **Otherwise**: a switch styled like the search screen's, "Ordre Biblique" /
+  "Date de création" (newest first), above the list. Each bookmark shows its
+  chapter ("Livre de la Genèse, Chapitre 1", "Psaume 23"), its reference
+  ("Gn 1, 3-5") and its text on one line, cut in the middle past 140
+  characters (Android's `middleEllipsis`).
+
+Android also filters by book there, as its search screen does; the Flutter
+search screen has no such filter, so neither has this list.
+
+Tapping a bookmark opens its chapter (`ExtractArgumentsScreen(bookmarkId:)`),
+scrolled to it and flashing for 3 seconds (full, faint, full, faint, full:
+Android's `aelf-bookmark-flash`). Every line of a chapter keeps the same
+`GlobalKey` from its first build, so the one to scroll to can be found once
+the bookmarks are known, without rebuilding the lines (a rebuilt line would
+re-register its `SelectionListener`).

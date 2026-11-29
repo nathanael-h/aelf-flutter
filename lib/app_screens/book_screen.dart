@@ -19,12 +19,16 @@ class ExtractArgumentsScreen extends StatefulWidget {
   List<String>? keywords = [""];
   String? reference;
 
+  /// A bookmark to scroll to and flash (docs/bible-bookmarks.md).
+  final String? bookmarkId;
+
   ExtractArgumentsScreen(
       {super.key,
       required this.bookNameShort,
       required this.bookChToOpen,
       this.keywords,
-      this.reference});
+      this.reference,
+      this.bookmarkId});
 
   @override
   ExtractArgumentsScreenState createState() => ExtractArgumentsScreenState();
@@ -248,6 +252,7 @@ class ExtractArgumentsScreenState extends State<ExtractArgumentsScreen> {
                           indexStr: indexString,
                           keywords: widget.keywords,
                           reference: widget.reference,
+                          bookmarkId: widget.bookmarkId,
                         ),
                       ),
                     ))),
@@ -268,12 +273,14 @@ class BibleHtmlView extends StatefulWidget {
       this.shortName,
       this.indexStr,
       this.keywords,
-      this.reference});
+      this.reference,
+      this.bookmarkId});
 
   final String? shortName;
   final String? indexStr;
   final List<String>? keywords;
   final String? reference;
+  final String? bookmarkId;
 
   @override
   BibleHtmlViewState createState() => BibleHtmlViewState();
@@ -320,7 +327,8 @@ class BibleHtmlViewState extends State<BibleHtmlView> {
             keys: keys,
             keywords: widget.keywords ?? [],
             verses: verses,
-            reference: widget.reference ?? "");
+            reference: widget.reference ?? "",
+            targetBookmarkId: widget.bookmarkId);
     }
   }
 

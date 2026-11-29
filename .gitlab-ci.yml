@@ -135,13 +135,14 @@ unit-test:
 integration-test:
   extends: [ .integration-test, .integration-test-rules ]
   script:
-  # The online liturgy, the app shell and the feature-flag switch: everything
-  # that must keep working for users today. Blocking.
+  # The online liturgy, the app shell, the feature-flag switch and the Bible
+  # bookmarks: everything that must keep working for users today. Blocking.
   - xvfb-run -a --server-args="-screen 0 1280x800x24"
     scripts/run_integration_tests.sh linux
     integration_test/app_launch_test.dart
     integration_test/online_liturgy_test.dart
     integration_test/feature_flag_test.dart
+    integration_test/bible_bookmarks_test.dart
 
 integration-test-offline:
   extends: [ .integration-test, .integration-test-rules ]

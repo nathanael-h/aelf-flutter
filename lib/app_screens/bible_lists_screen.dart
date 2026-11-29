@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/app_screens/bible_bookmarks_screen.dart';
 import 'package:aelf_flutter/app_screens/book_screen.dart';
 import 'package:aelf_flutter/widgets/fr-fr_aelf.json.dart';
 import 'package:flutter/material.dart';
@@ -149,7 +150,7 @@ class BibleListsScreenState extends State<BibleListsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         body: Column(
           children: <Widget>[
@@ -178,6 +179,10 @@ class BibleListsScreenState extends State<BibleListsScreen> {
                       'Nouveau \nTestament',
                       textAlign: TextAlign.center,
                     ),
+                  ),
+                  // As on Android, a 4th tab with only an icon.
+                  Tab(
+                    icon: Icon(Icons.bookmark_border, semanticLabel: 'Signets'),
                   ),
                 ],
               ),
@@ -442,6 +447,7 @@ class BibleListsScreenState extends State<BibleListsScreen> {
                       ),
                     ),
                   ),
+                  const BibleBookmarksScreen(),
                 ], // Children
               ),
             ),
