@@ -250,11 +250,14 @@ class SettingsMenuState extends State<SettingsMenu> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SegmentedButton<ThemeMode>(
+                  // No check mark: it widens the chosen segment, the colour
+                  // alone marks it, as in the 3-dot menu's theme choice.
+                  showSelectedIcon: false,
                   style: SegmentedButton.styleFrom(
+                    // The AELF red, by day as by night
                     selectedBackgroundColor:
-                        Theme.of(context).colorScheme.primary,
-                    selectedForegroundColor:
-                        Theme.of(context).colorScheme.onPrimary,
+                        Theme.of(context).colorScheme.secondary,
+                    selectedForegroundColor: Colors.white,
                   ),
                   segments: const [
                     ButtonSegment(value: ThemeMode.light, label: Text('Clair')),

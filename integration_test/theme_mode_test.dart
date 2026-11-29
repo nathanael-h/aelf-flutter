@@ -36,10 +36,15 @@ void main() {
 
     await openSettings(tester);
     expect(selected(), {ThemeMode.light});
+    final choiceWidth =
+        tester.getSize(find.byType(SegmentedButton<ThemeMode>)).width;
 
     // --- the system mode follows the system, live --------------------------
     await choose('Système');
     expect(shown(), Brightness.dark);
+    expect(tester.getSize(find.byType(SegmentedButton<ThemeMode>)).width,
+        choiceWidth,
+        reason: 'no check mark widening the chosen segment');
 
     platform.platformBrightnessTestValue = Brightness.light;
     await settle(tester, duration: const Duration(milliseconds: 500));
