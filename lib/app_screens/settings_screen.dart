@@ -273,7 +273,11 @@ class SettingsMenuState extends State<SettingsMenu> {
           },
         ),
         ListTile(
-          contentPadding: const EdgeInsets.only(left: 54, right: 16),
+          contentPadding: const EdgeInsets.only(left: 16, right: 16),
+          // The 3-dot menu's own icon for the theme
+          leading: _rowIcon(Icons.dark_mode_outlined),
+          minLeadingWidth: _rowLeadingWidth,
+          horizontalTitleGap: _rowTitleGap,
           title: const Text('Thème'),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 8),

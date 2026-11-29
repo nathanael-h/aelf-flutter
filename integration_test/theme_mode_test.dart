@@ -36,6 +36,10 @@ void main() {
 
     await openSettings(tester);
     expect(selected(), {ThemeMode.light});
+    // Like its neighbours: an icon in the gutter, the title in their column.
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Thème')).dx,
+        tester.getTopLeft(find.text('Affichage classique')).dx);
     final choiceWidth =
         tester.getSize(find.byType(SegmentedButton<ThemeMode>)).width;
 
