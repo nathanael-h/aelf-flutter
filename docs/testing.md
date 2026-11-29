@@ -209,6 +209,12 @@ is stored, that a mode chosen since takes over, and that the theme and font
 `runAelfApp` reads before the first frame are the ones the app opens on (no
 flash of the defaults).
 
+The settings' one-out-of-a-few choices (the theme, and the movable feasts'
+dates in "mode avancé") share `SettingsSegmentedChoice`:
+**`widgets/settings_segmented_choice_test.dart`** checks the chosen segment is
+marked by the AELF red alone, in both themes, with no check mark — which would
+widen every segment when the selection moves.
+
 `LeftMenuOfficeHeader` is the clearest shared surface: the same widget renders
 the header whether the office came from the API or from `offline_liturgy`,
 because both are normalized through `OfficeHeaderInfo` first. One test renders

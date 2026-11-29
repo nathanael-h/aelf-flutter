@@ -41,6 +41,37 @@ Widget _twoNotesIcon() => SizedBox(
       ),
     );
 
+/// A one-out-of-a-few choice of the settings (theme, movable feasts' dates).
+/// The chosen segment is marked by the AELF red alone, by day as by night,
+/// as in the 3-dot menu's theme choice: no check mark, which would widen it
+/// and, through it, every segment (they share the widest one's width).
+class SettingsSegmentedChoice<T> extends StatelessWidget {
+  const SettingsSegmentedChoice({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<ButtonSegment<T>> segments;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<T>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: Theme.of(context).colorScheme.secondary,
+        selectedForegroundColor: Colors.white,
+      ),
+      segments: segments,
+      selected: {selected},
+      onSelectionChanged: (selection) => onSelected(selection.first),
+    );
+  }
+}
+
 enum _Regions {
   france,
   belgique,
@@ -249,26 +280,15 @@ class SettingsMenuState extends State<SettingsMenu> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SegmentedButton<ThemeMode>(
-                  // No check mark: it widens the chosen segment, the colour
-                  // alone marks it, as in the 3-dot menu's theme choice.
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    // The AELF red, by day as by night
-                    selectedBackgroundColor:
-                        Theme.of(context).colorScheme.secondary,
-                    selectedForegroundColor: Colors.white,
-                  ),
+                SettingsSegmentedChoice<ThemeMode>(
                   segments: const [
                     ButtonSegment(value: ThemeMode.light, label: Text('Clair')),
                     ButtonSegment(value: ThemeMode.dark, label: Text('Sombre')),
                     ButtonSegment(
                         value: ThemeMode.system, label: Text('Système')),
                   ],
-                  selected: {context.watch<ThemeNotifier>().themeMode},
-                  onSelectionChanged: (selection) => context
-                      .read<ThemeNotifier>()
-                      .setThemeMode(selection.first),
+                  selected: context.watch<ThemeNotifier>().themeMode,
+                  onSelected: context.read<ThemeNotifier>().setThemeMode,
                 ),
               ],
             ),
@@ -400,25 +420,17 @@ class SettingsMenuState extends State<SettingsMenu> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SegmentedButton<String>(
-                                style: SegmentedButton.styleFrom(
-                                  selectedBackgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  selectedForegroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                ),
+                              SettingsSegmentedChoice<String>(
                                 segments: const [
                                   ButtonSegment(
                                       value: 'day', label: Text('6 janvier')),
                                   ButtonSegment(
                                       value: 'sunday', label: Text('Dimanche')),
                                 ],
-                                selected: {epiphany},
-                                onSelectionChanged: (Set<String> selection) {
-                                  context
-                                      .read<LiturgyState>()
-                                      .updateEpiphanyDate(selection.first);
-                                },
+                                selected: epiphany,
+                                onSelected: context
+                                    .read<LiturgyState>()
+                                    .updateEpiphanyDate,
                               ),
                             ],
                           ),
@@ -438,25 +450,17 @@ class SettingsMenuState extends State<SettingsMenu> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SegmentedButton<String>(
-                                style: SegmentedButton.styleFrom(
-                                  selectedBackgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  selectedForegroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                ),
+                              SettingsSegmentedChoice<String>(
                                 segments: const [
                                   ButtonSegment(
                                       value: 'thursday', label: Text('Jeudi')),
                                   ButtonSegment(
                                       value: 'sunday', label: Text('Dimanche')),
                                 ],
-                                selected: {ascension},
-                                onSelectionChanged: (Set<String> selection) {
-                                  context
-                                      .read<LiturgyState>()
-                                      .updateAscensionDate(selection.first);
-                                },
+                                selected: ascension,
+                                onSelected: context
+                                    .read<LiturgyState>()
+                                    .updateAscensionDate,
                               ),
                             ],
                           ),
@@ -476,25 +480,17 @@ class SettingsMenuState extends State<SettingsMenu> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SegmentedButton<String>(
-                                style: SegmentedButton.styleFrom(
-                                  selectedBackgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  selectedForegroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                ),
+                              SettingsSegmentedChoice<String>(
                                 segments: const [
                                   ButtonSegment(
                                       value: 'thursday', label: Text('Jeudi')),
                                   ButtonSegment(
                                       value: 'sunday', label: Text('Dimanche')),
                                 ],
-                                selected: {corpus},
-                                onSelectionChanged: (Set<String> selection) {
-                                  context
-                                      .read<LiturgyState>()
-                                      .updateCorpusDominiDate(selection.first);
-                                },
+                                selected: corpus,
+                                onSelected: context
+                                    .read<LiturgyState>()
+                                    .updateCorpusDominiDate,
                               ),
                             ],
                           ),
