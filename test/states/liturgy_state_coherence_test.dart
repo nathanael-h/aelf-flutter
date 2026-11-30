@@ -415,8 +415,8 @@ void main() {
     });
 
     test(
-        'First Vespers of a Sunday shows tomorrow\'s week and year parity, '
-        'not today\'s', () async {
+        'First Vespers of a Sunday shows tomorrow\'s week and Sunday cycle '
+        'letter, not today\'s', () async {
       final state = await newState();
       state.date = '2026-11-28'; // Saturday, eve of the 1st Sunday of Advent
       state.liturgyType = 'offline_vespers';
@@ -462,7 +462,98 @@ void main() {
 
       final info = state.offlineHeaderInfo();
       expect(info.psalterWeek, 'I');
-      expect(info.liturgicalYear, 'Impaire');
+      // Sunday cycle letter (sundayCycle(2027) == 'B'), not the weekday
+      // paire/impaire cycle, since the headlined celebration is a Sunday's.
+      expect(info.liturgicalYear, 'B');
+    });
+
+    test(
+        'eve Compline before a Sunday shows tomorrow\'s week and Sunday '
+        'cycle letter too', () async {
+      final state = await newState();
+      state.date = '2026-11-28'; // Saturday, eve of the 1st Sunday of Advent
+      state.liturgyType = 'offline_complines';
+      state.offlineCalendar.addDayContent(
+        DateTime(2026, 11, 28),
+        DayContent(
+          liturgicalYear: 2026,
+          liturgicalTime: 'ot',
+          defaultCelebrationTitle: 'samedi',
+          precedence: 13,
+          liturgicalColor: 'green',
+          breviaryWeek: 4,
+        ),
+      );
+      state.offlineCalendar.addDayContent(
+        DateTime(2026, 11, 29),
+        DayContent(
+          liturgicalYear: 2027,
+          liturgicalTime: 'advent',
+          defaultCelebrationTitle: 'Premier dimanche de l’Avent',
+          precedence: 2,
+          liturgicalColor: 'violet',
+          breviaryWeek: 1,
+        ),
+      );
+      // An eve Compline is built from tomorrow's own celebration (see
+      // compline_detection.dart): date, breviaryWeek and liturgicalYear are
+      // already tomorrow's, same as First Vespers.
+      state.offlineComplines = {
+        'advent1eve': ComplineDefinition(
+          context: CelebrationContext(
+            celebrationType: 'solemnityeve',
+            celebrationCode: 'advent_1_0',
+            celebrationTitle: 'Premier dimanche de l’Avent',
+            date: DateTime(2026, 11, 29),
+            liturgicalTime: 'advent',
+            breviaryWeek: 1,
+            liturgicalYear: 2027,
+            precedence: 2,
+            isCelebrable: true,
+            dataLoader: FileSystemDataLoader(),
+          ),
+          dayOfCompline: 'saturday',
+          isEveCompline: true,
+        ),
+      };
+
+      final info = state.offlineHeaderInfo();
+      expect(info.psalterWeek, 'I');
+      expect(info.liturgicalYear, 'B');
+    });
+
+    test('a plain weekday still shows the paire/impaire cycle, not a letter',
+        () async {
+      final state = await newState();
+      state.date = '2026-11-24'; // a plain Tuesday in Ordinary Time
+      state.liturgyType = 'offline_morning';
+      state.offlineCalendar.addDayContent(
+        DateTime(2026, 11, 24),
+        DayContent(
+          liturgicalYear: 2026,
+          liturgicalTime: 'ot',
+          defaultCelebrationTitle: 'mardi',
+          precedence: 13,
+          liturgicalColor: 'green',
+          breviaryWeek: 4,
+        ),
+      );
+      state.offlineMorning = {
+        'ot_34_2': CelebrationContext(
+          celebrationCode: 'ot_34_2',
+          ferialCode: 'ot_34_2',
+          date: DateTime(2026, 11, 24),
+          liturgicalTime: 'ot',
+          breviaryWeek: 4,
+          liturgicalYear: 2026,
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      };
+
+      final info = state.offlineHeaderInfo();
+      expect(info.liturgicalYear, 'Paire');
     });
   });
 

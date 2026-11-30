@@ -655,8 +655,17 @@ class LiturgyState extends ChangeNotifier {
         liturgicalYear ??= dayContent.liturgicalYear;
       }
     }
-    final String? yearParity =
-        liturgicalYear == null ? null : (liturgicalYear.isEven ? 'paire' : 'impaire');
+    // From First Vespers of a Sunday onward (primary's date already says
+    // tomorrow — see vespers_detection.dart / compline_detection.dart) the
+    // weekday two-year cycle (paire/impaire) is meaningless: the Sunday
+    // lectionary cycle (A/B/C) is what actually governs that day.
+    final bool isSunday =
+        (primary?.date ?? parsedDate)?.weekday == DateTime.sunday;
+    final String? yearLabel = liturgicalYear == null
+        ? null
+        : (isSunday
+            ? sundayCycle(liturgicalYear)
+            : (liturgicalYear.isEven ? 'paire' : 'impaire'));
 
     // Plain ferial day: no title to split, so build the season/week line
     // from the liturgical week ([week] is the psalter week, shown separately).
@@ -670,7 +679,7 @@ class LiturgyState extends ChangeNotifier {
       degree: degree,
       seasonText: seasonText,
       colorName: primary?.liturgicalColor,
-      liturgicalYear: yearParity,
+      liturgicalYear: yearLabel,
       psalterWeek: week,
       region: offlineRegion,
       dayFeasts: [
