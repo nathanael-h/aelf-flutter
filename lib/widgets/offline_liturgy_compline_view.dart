@@ -420,8 +420,11 @@ class _IntroductionTab extends StatelessWidget {
 
     final isLent = definition.liturgicalTime == 'lent' ||
         definition.liturgicalTime == 'holyweek';
-    final additionalInfo =
-        officeAdditionalInfo(definition.liturgicalTime, calendar, date);
+    // An eve Compline's own date is already tomorrow's (see
+    // compline_detection.dart) — read from there, not the screen's date, so
+    // the year/week shown agree with the celebration actually headlined.
+    final additionalInfo = officeAdditionalInfo(
+        definition.liturgicalTime, calendar, definition.context.date);
 
     return ListView(
       shrinkWrap: shrinkWrap,

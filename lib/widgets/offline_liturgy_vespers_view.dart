@@ -556,8 +556,11 @@ class _IntroductionTab extends StatelessWidget {
     final introText = isLent
         ? (liturgyLabels['officeIntroductionLent'] ?? '')
         : (liturgyLabels['officeIntroduction'] ?? '');
-    final additionalInfo =
-        officeAdditionalInfo(vespersDefinition.liturgicalTime, calendar, date);
+    // First Vespers' own date is already tomorrow's (see
+    // vespers_detection.dart) — read from there, not the screen's date, so
+    // the year/week shown agree with the celebration actually headlined.
+    final additionalInfo = officeAdditionalInfo(
+        vespersDefinition.liturgicalTime, calendar, vespersDefinition.date);
 
     return ListView(
       shrinkWrap: shrinkWrap,
