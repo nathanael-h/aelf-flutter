@@ -105,9 +105,9 @@ class LeftMenuOfficeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color foreground = AelfLectureColors.of(Theme.of(context)).text;
-    final bool showDayFeasts =
-        !context.watch<FeatureFlagsState>().advancedModeEnabled &&
-            info.dayFeasts.isNotEmpty;
+    final bool advancedModeEnabled =
+        context.watch<FeatureFlagsState>().advancedModeEnabled;
+    final bool showDayFeasts = info.dayFeasts.isNotEmpty;
 
     return AelfDrawerHeaderBackground(
       minHeight: _minHeight,
@@ -124,18 +124,23 @@ class LeftMenuOfficeHeader extends StatelessWidget {
           children: <Widget>[
             _day(context, foreground),
             _logoAndDetails(context, foreground, isDark),
-            if (showDayFeasts) _dayFeastsList(context, foreground),
+            if (showDayFeasts)
+              _dayFeastsList(context, foreground, advancedModeEnabled),
           ],
         ),
       ),
     );
   }
 
-  /// The day's full feast list, shown statically in simplified mode: a
-  /// square per celebration's liturgical colour plus its title, in addition
-  /// to the retained celebration already headlined above. Tapping one opens
-  /// a popup explaining that choosing among them requires "mode Avancé".
-  Widget _dayFeastsList(BuildContext context, Color foreground) {
+  /// The day's full feast list: a square per celebration's liturgical colour
+  /// plus its title, in addition to the retained celebration already
+  /// headlined above. In simplified mode, tapping one opens a popup
+  /// explaining that choosing among them requires "mode Avancé" — in
+  /// advanced mode that popup would make no sense, so the rows are inert
+  /// (picking among them there already goes through the office's own
+  /// selector, not this static list).
+  Widget _dayFeastsList(
+      BuildContext context, Color foreground, bool advancedModeEnabled) {
     return Padding(
       padding: const EdgeInsets.only(top: _timeMarginTop),
       child: Column(
@@ -143,14 +148,14 @@ class LeftMenuOfficeHeader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final feast in info.dayFeasts)
-            _dayFeastRow(context, feast, foreground),
+            _dayFeastRow(context, feast, foreground, advancedModeEnabled),
         ],
       ),
     );
   }
 
-  Widget _dayFeastRow(
-      BuildContext context, DayFeastInfo feast, Color foreground) {
+  Widget _dayFeastRow(BuildContext context, DayFeastInfo feast,
+      Color foreground, bool advancedModeEnabled) {
     final Color? square =
         resolveLiturgicalSquareColor(context, feast.colorName);
     final TextStyle style = TextStyle(
@@ -159,32 +164,31 @@ class LeftMenuOfficeHeader extends StatelessWidget {
       fontSize: _regionSize,
       color: foreground,
     );
-    return InkWell(
-      onTap: () => _showAdvancedModeNotice(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            if (square != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: SizedBox(
-                  width: _squareSize,
-                  height: _squareSize,
-                  child: ColoredBox(color: square),
-                ),
-              ),
-            Expanded(
-              child: Text.rich(
-                TextSpan(children: _degreeSpans(feast.title, style)),
-                textScaler: TextScaler.noScaling,
+    final Widget row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          if (square != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: SizedBox(
+                width: _squareSize,
+                height: _squareSize,
+                child: ColoredBox(color: square),
               ),
             ),
-          ],
-        ),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: _degreeSpans(feast.title, style)),
+              textScaler: TextScaler.noScaling,
+            ),
+          ),
+        ],
       ),
     );
+    if (advancedModeEnabled) return row;
+    return InkWell(onTap: () => _showAdvancedModeNotice(context), child: row);
   }
 
   void _showAdvancedModeNotice(BuildContext context) {

@@ -357,7 +357,7 @@ void main() {
     });
   });
 
-  group("the day's static feast list (simplified mode)", () {
+  group("the day's static feast list", () {
     const feasts = [
       DayFeastInfo(title: 'Saint Clément Ier', colorName: 'red'),
       DayFeastInfo(title: 'Sainte Cécile', colorName: 'white'),
@@ -375,7 +375,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('is hidden in advanced mode', (tester) async {
+    testWidgets('is also shown in advanced mode', (tester) async {
       final featureFlags = FeatureFlagsState();
       await featureFlags.setAdvancedModeEnabled(true);
       await tester.pumpWidget(host(
@@ -387,12 +387,13 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('Saint Clément Ier'), findsNothing);
-      expect(find.text('Sainte Cécile'), findsNothing);
+      expect(find.text('Saint Clément Ier'), findsOneWidget);
+      expect(find.text('Sainte Cécile'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tapping an entry explains how to reach it', (tester) async {
+    testWidgets('tapping an entry explains how to reach it in simplified mode',
+        (tester) async {
       await tester.pumpWidget(host(LeftMenuOfficeHeader(
         info: OfficeHeaderInfo.fromOfflineDay(day: 'Mardi', dayFeasts: feasts),
       )));
@@ -407,6 +408,25 @@ void main() {
       );
 
       await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('mode Avancé'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('entries are inert in advanced mode', (tester) async {
+      final featureFlags = FeatureFlagsState();
+      await featureFlags.setAdvancedModeEnabled(true);
+      await tester.pumpWidget(host(
+        LeftMenuOfficeHeader(
+          info:
+              OfficeHeaderInfo.fromOfflineDay(day: 'Mardi', dayFeasts: feasts),
+        ),
+        featureFlags: featureFlags,
+      ));
+      await tester.pump();
+
+      await tester.tap(find.text('Sainte Cécile'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('mode Avancé'), findsNothing);
