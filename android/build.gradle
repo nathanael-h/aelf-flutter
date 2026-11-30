@@ -5,6 +5,23 @@ allprojects {
     }
 }
 
+// AGP 9.3.1's lintVital* tasks (run automatically for every module, including
+// plugins, as part of assembleRelease) crash with a NoSuchMethodError inside
+// lint's CommentDetector/JavaDocParser on at least url_launcher_android.
+// Turning android.lint.useK2Uast off didn't avoid it, so this disables the
+// release-blocking lintVital check project-wide instead (every module, not
+// just :app, since the crash is in a dependency's own module).
+subprojects {
+    afterEvaluate { subproject ->
+        if (subproject.hasProperty("android")) {
+            subproject.android.lint {
+                checkReleaseBuilds = false
+                abortOnError = false
+            }
+        }
+    }
+}
+
 rootProject.buildDir = "../build"
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
