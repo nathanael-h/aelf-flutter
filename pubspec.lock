@@ -663,8 +663,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: Magnificat-Ready
-      resolved-ref: "16397069ff680d00147e77a361b6cd832e83ed45"
+      ref: "30736b00ffebb10a41fb2b6ea1551ec711635290"
+      resolved-ref: "30736b00ffebb10a41fb2b6ea1551ec711635290"
       url: "https://github.com/franzoom/offline-liturgy.git"
     source: git
     version: "3.1.0"
