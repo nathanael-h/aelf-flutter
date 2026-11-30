@@ -904,7 +904,11 @@ String? officeAdditionalInfo(
     return null;
   }
   if (dayContent == null) return null;
-  final year = sundayCycle(dayContent.liturgicalYear);
+  // The Sunday lectionary cycle (A/B/C) only means something on a Sunday —
+  // any other day shows the weekday two-year cycle (paire/impaire) instead.
+  final year = date.weekday == DateTime.sunday
+      ? sundayCycle(dayContent.liturgicalYear)
+      : (dayContent.liturgicalYear.isEven ? 'Paire' : 'Impaire');
   final week = dayContent.breviaryWeek;
   return week != null
       ? 'Année $year - Semaine ${breviaryWeekToRoman(week)}'
