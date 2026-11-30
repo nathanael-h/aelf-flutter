@@ -674,6 +674,12 @@ class LiturgyState extends ChangeNotifier {
           ferialSeasonText(primary?.liturgicalTime, primary?.ferialCode);
     }
 
+    // offlineDayFeasts is today's full feast list — meaningless once First
+    // Vespers or an eve Compline has already moved the headlined celebration
+    // to tomorrow (primary's own date says so).
+    final bool hasMovedToTomorrow =
+        primary != null && parsedDate != null && primary.date != parsedDate;
+
     return OfficeHeaderInfo.fromOfflineDay(
       day: day,
       degree: degree,
@@ -682,13 +688,15 @@ class LiturgyState extends ChangeNotifier {
       liturgicalYear: yearLabel,
       psalterWeek: week,
       region: offlineRegion,
-      dayFeasts: [
-        for (final c in offlineDayFeasts)
-          DayFeastInfo(
-            title: c.celebrationTitle ?? c.celebrationCode,
-            colorName: c.liturgicalColor,
-          ),
-      ],
+      dayFeasts: hasMovedToTomorrow
+          ? const []
+          : [
+              for (final c in offlineDayFeasts)
+                DayFeastInfo(
+                  title: c.celebrationTitle ?? c.celebrationCode,
+                  colorName: c.liturgicalColor,
+                ),
+            ],
     );
   }
 

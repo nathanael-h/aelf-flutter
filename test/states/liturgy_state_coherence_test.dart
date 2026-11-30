@@ -459,12 +459,25 @@ void main() {
           dataLoader: FileSystemDataLoader(),
         ),
       };
+      state.offlineDayFeasts = [
+        CelebrationContext(
+          celebrationCode: 'ot_34_6',
+          celebrationTitle: 'samedi',
+          date: DateTime(2026, 11, 28),
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      ];
 
       final info = state.offlineHeaderInfo();
       expect(info.psalterWeek, 'I');
       // Sunday cycle letter (sundayCycle(2027) == 'B'), not the weekday
       // paire/impaire cycle, since the headlined celebration is a Sunday's.
       expect(info.liturgicalYear, 'B');
+      // Today's feast list is meaningless once First Vespers has already
+      // moved on to tomorrow's celebration.
+      expect(info.dayFeasts, isEmpty);
     });
 
     test(
@@ -516,10 +529,21 @@ void main() {
           isEveCompline: true,
         ),
       };
+      state.offlineDayFeasts = [
+        CelebrationContext(
+          celebrationCode: 'ot_34_6',
+          celebrationTitle: 'samedi',
+          date: DateTime(2026, 11, 28),
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      ];
 
       final info = state.offlineHeaderInfo();
       expect(info.psalterWeek, 'I');
       expect(info.liturgicalYear, 'B');
+      expect(info.dayFeasts, isEmpty);
     });
 
     test('a plain weekday still shows the paire/impaire cycle, not a letter',
@@ -554,6 +578,37 @@ void main() {
 
       final info = state.offlineHeaderInfo();
       expect(info.liturgicalYear, 'Paire');
+    });
+
+    test('a plain office still shows today\'s feast list', () async {
+      final state = await newState();
+      state.date = '2026-11-24';
+      state.liturgyType = 'offline_morning';
+      state.offlineMorning = {
+        'ot_34_2': CelebrationContext(
+          celebrationCode: 'ot_34_2',
+          ferialCode: 'ot_34_2',
+          date: DateTime(2026, 11, 24),
+          liturgicalTime: 'ot',
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      };
+      state.offlineDayFeasts = [
+        CelebrationContext(
+          celebrationCode: 'roman/some_memorial',
+          celebrationTitle: 'Un saint',
+          date: DateTime(2026, 11, 24),
+          precedence: 12,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      ];
+
+      final info = state.offlineHeaderInfo();
+      expect(info.dayFeasts, hasLength(1));
+      expect(info.dayFeasts.single.title, 'Un saint');
     });
   });
 
