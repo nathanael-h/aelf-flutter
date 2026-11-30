@@ -50,7 +50,8 @@ test/
   models/        OfficeHeaderInfo.fromApi (the drawer header)
   states/        FeatureFlagsState, CurrentZoom, LiturgyState coherence,
                  offline header helpers (primary celebration, season text)
-  widgets/       extractVerses, drawer visibility, verse alignment, rendering
+  widgets/       extractVerses, drawer visibility, verse alignment, rendering,
+                 about popup (latest changelog entry as « Nouvelle version »)
   data/          appSections integrity
 ```
 

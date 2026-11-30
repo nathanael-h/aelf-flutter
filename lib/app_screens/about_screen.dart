@@ -4,30 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _whatsNewText =
-    """Bienvenue dans cette nouvelle version de l’application AELF !
-
-Beaucoup de nouvelles fonctionnalités sont à découvrir, pour vous aider à être au plus proche de ce que propose la richesse de la liturgie de l’Église.
-
-L’application démarre en mode « Simple », mais vous pouvez la passer dans les paramètres en mode « Avancé » pour accéder aux nouvelles fonctionnalités :
-
-- Intégration de l’office pour la Dédicace de votre église et de l’office des défunts
-- Intégration des propres de quelques diocèses, plus sont à venir
-- Accès à toute la palette de mémoires obligatoires et facultatives, et choix du commun
-- Possibilité de passer une fête en solennité locale, pour la fête patronale de l’église paroissiale ou autre
-- Affichage d’un calendrier liturgique
-- Les Cantiques Évangéliques peuvent être affichés en langues anciennes (latin et grec)
-- Les Psaumes et Cantiques peuvent être affichés en hébreu ou grec
-- Géolocalisation possible pour avoir les spécificités des diocèses et pays francophones
-- Interface retravaillée avec une police avec empattements. Il est possible de repasser à une police plus moderne
-- Des partitions de tons de psaumes
-- Office des lectures : lectures bibliques sur deux ans
-- Un nouvel affichage vertical, en plus de l’affichage horizontal habituel (par onglets)
-- La possibilité d’afficher ou de masquer les versets imprécatoires (entre crochets)
-- Le bouton « référence biblique », présent dans la liturgie et qui ouvre le même texte dans la Bible, est désormais plus visible et plus joli
-- Les informations sont désormais visibles dans le menu latéral gauche
-""";
-
 const _creditsText = """
 La traduction liturgique est le fruit du travail de l’AELF, l’Association épiscopale liturgique pour les pays francophones. Pour plus d’informations, visitez son site : https://www.aelf.org/page/les-missions-de-laelf
 Textes liturgiques, logo et nom reproduits avec l’autorisation de l’AELF. Tous droits réservés. L’AELF n’est pas responsable de cette application.
@@ -75,7 +51,8 @@ void showAboutPopup(BuildContext context, String? version) {
                 child: ListTile(
                   title: Text("Nouvelle version",
                       style: textStyle.copyWith(fontWeight: FontWeight.bold)),
-                  subtitle: Text(_whatsNewText, style: textStyle),
+                  subtitle: Text(changelogEntries.first.description,
+                      style: textStyle),
                 ),
               ),
             ),
@@ -96,6 +73,7 @@ void showAboutPopup(BuildContext context, String? version) {
                 title: Text("Historique des changements",
                     style: textStyle.copyWith(fontSize: 14)),
                 children: changelogEntries
+                    .skip(1)
                     .map((entry) => ChangelogTile(entry: entry))
                     .toList(),
               ),

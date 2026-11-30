@@ -1,6 +1,47 @@
 import 'package:aelf_flutter/models/changelog_entry.dart';
 
+/// Newest first: the about screen shows the first entry as « Nouvelle
+/// version » and the rest under « Historique des changements ».
 final List<ChangelogEntry> changelogEntries = [
+  ChangelogEntry(
+      version: "2.0.1", date: "01/12/2026", description: """Nouveauté :
+- Le Magnificat suit désormais la traduction liturgique révisée de la Bible.
+
+Corrections :
+- Aux premières Vêpres et aux Complies de veille (samedi soir, veille de solennité), le menu latéral et l’en-tête de l’office indiquent désormais la semaine et l’année liturgique du lendemain, par exemple la veille du 1er dimanche de l’Avent.
+- Le dimanche, l’année liturgique A, B ou C est indiquée ; en semaine, l’année paire ou impaire. La lettre du dimanche ne s’affiche plus les autres jours.
+- Les fêtes du jour ne sont plus listées quand l’office affiché est déjà celui du lendemain (premières Vêpres, Complies de veille).
+- La liste des fêtes du jour s’affiche aussi en mode « Avancé ».
+- Psaume 144 : correction du texte proposé certains jours de semaine et pour le Christ Roi.
+- Corrections de plusieurs partitions de tons de psaumes.
+- Diocèse de Grenoble-Vienne : mise à jour et corrections des textes propres.
+- Meilleure mise en page des textes grecs, et diverses corrections de textes."""),
+  ChangelogEntry(
+      version: "2.0.0",
+      date: "28/11/2026",
+      description:
+          """Bienvenue dans cette nouvelle version de l’application AELF !
+
+Beaucoup de nouvelles fonctionnalités sont à découvrir, pour vous aider à être au plus proche de ce que propose la richesse de la liturgie de l’Église.
+
+L’application démarre en mode « Simple », mais vous pouvez la passer dans les paramètres en mode « Avancé » pour accéder aux nouvelles fonctionnalités :
+
+- Intégration de l’office pour la Dédicace de votre église et de l’office des défunts
+- Intégration des propres de quelques diocèses, plus sont à venir
+- Accès à toute la palette de mémoires obligatoires et facultatives, et choix du commun
+- Possibilité de passer une fête en solennité locale, pour la fête patronale de l’église paroissiale ou autre
+- Affichage d’un calendrier liturgique
+- Les Cantiques Évangéliques peuvent être affichés en langues anciennes (latin et grec)
+- Les Psaumes et Cantiques peuvent être affichés en hébreu ou grec
+- Géolocalisation possible pour avoir les spécificités des diocèses et pays francophones
+- Interface retravaillée avec une police avec empattements. Il est possible de repasser à une police plus moderne
+- Des partitions de tons de psaumes
+- Office des lectures : lectures bibliques sur deux ans
+- Un nouvel affichage vertical, en plus de l’affichage horizontal habituel (par onglets)
+- La possibilité d’afficher ou de masquer les versets imprécatoires (entre crochets)
+- Le bouton « référence biblique », présent dans la liturgie et qui ouvre le même texte dans la Bible, est désormais plus visible et plus joli
+- Les informations sont désormais visibles dans le menu latéral gauche
+"""),
   ChangelogEntry(
       version: "1.14.0",
       date: "08/04/2026",
