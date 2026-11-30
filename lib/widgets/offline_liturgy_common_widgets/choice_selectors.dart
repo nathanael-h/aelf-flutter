@@ -284,9 +284,10 @@ class SegmentedChoice extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final borderColor = theme.dividerColor;
     final radius = BorderRadius.circular(9);
-    // The AELF red, by day as by night
-    final selectedColor = colorScheme.secondary;
-    const selectedTextColor = Colors.white;
+    // Same soft tint as a selected ChoiceRow (choiceMarkColor at 12% alpha),
+    // rather than a solid fill — less overpowering than the AELF red at full strength.
+    final selectedColor = colorScheme.secondary.withValues(alpha: 0.12);
+    final selectedTextColor = colorScheme.secondary;
 
     return SelectionContainer.disabled(
       child: Padding(
@@ -329,6 +330,9 @@ class SegmentedChoice extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 11.5 * zoom / 100,
+                                      fontWeight: i == selectedIndex
+                                          ? FontWeight.w600
+                                          : FontWeight.normal,
                                       color: i == selectedIndex
                                           ? selectedTextColor
                                           : colorScheme.onSurface.withValues(
