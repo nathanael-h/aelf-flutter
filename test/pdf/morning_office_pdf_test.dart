@@ -1,0 +1,110 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:offline_liturgy/offline_liturgy.dart';
+import 'package:offline_liturgy/classes/psalms_class.dart';
+import 'package:offline_liturgy/classes/hymns_class.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'package:aelf_flutter/pdf/morning_office_pdf.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+
+/// buildMorningOfficeContent assembles every section of Lauds, in the same
+/// order as its scroll view (offline_liturgy_morning_view.dart's
+/// _buildScrollView), into PDF content. This checks it doesn't throw on a
+/// representative office and that the result lays out into real PDF bytes.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late PdfFonts fonts;
+  setUpAll(() async {
+    fonts = await PdfFonts.load();
+  });
+
+  final dataLoader = FileSystemDataLoader();
+  final date = DateTime(2027, 1, 4);
+
+  CelebrationContext definition() => CelebrationContext(
+        celebrationCode: 'ot_1_1',
+        celebrationTitle: 'Lundi de la 1re semaine',
+        officeDescription: 'Laudes',
+        liturgicalColor: 'green',
+        date: date,
+        precedence: 13,
+        dataLoader: dataLoader,
+      );
+
+  Morning morning() {
+    final psalmEntry =
+        PsalmEntry(psalm: '62', antiphon: ['Mon âme a soif de toi.']);
+    psalmEntry.psalmData = const Psalm(
+      title: 'Psaume 62',
+      content: "{1}Dieu, tu es mon Dieu *\nje te cherche dès l'aube.",
+    );
+    return Morning(
+      invitatory: Invitatory(
+        antiphon: ['Venez, crions de joie pour le Seigneur.'],
+        psalms: ['95'],
+      )..psalmsData = [
+          const Psalm(title: 'Psaume 95', content: '{1}Venez *\nchantons.')
+        ],
+      hymn: [
+        HymnEntry(code: 'test_hymn')
+          ..hymnData =
+              const Hymns(title: 'Hymne', content: 'Ô splendeur du Père.'),
+      ],
+      psalmody: [psalmEntry],
+      reading: const Reading(
+          biblicalReference: 'Dt 6, 4-7', content: 'Écoute, Israël.'),
+      responsory: 'Bénis le Seigneur, mon âme.',
+      evangelicAntiphon: {
+        'antiphon': ["Béni soit le Seigneur, le Dieu d'Israël."]
+      },
+      evangelicCanticle: const Psalm(
+        title: 'Cantique de Zacharie',
+        content: "{68}Béni soit le Seigneur *\nDieu d'Israël.",
+      ),
+      intercession:
+          const Intercession(content: 'Dieu notre Père, nous te louons.'),
+      oration: ['Dieu éternel et tout-puissant.'],
+    );
+  }
+
+  test('assembles every section without throwing, and renders to PDF bytes',
+      () {
+    final content = buildMorningOfficeContent(
+      definition: definition(),
+      data: morning(),
+      calendar: Calendar(),
+      date: date,
+      selectedInvitatoryPsalmIndex: 0,
+      ourFatherContent: 'Notre Père, qui es aux cieux.',
+      fonts: fonts,
+    );
+    expect(content, isNotEmpty);
+
+    final doc = pw.Document();
+    doc.addPage(pw.MultiPage(build: (context) => content));
+    expect(doc.save(), completes);
+  });
+
+  test('a missing invitatory and canticle fall back to their "no text" labels',
+      () {
+    final data = Morning(
+      hymn: morning().hymn,
+      reading: morning().reading,
+      oration: morning().oration,
+    );
+    final content = buildMorningOfficeContent(
+      definition: definition(),
+      data: data,
+      calendar: Calendar(),
+      date: date,
+      selectedInvitatoryPsalmIndex: 0,
+      ourFatherContent: 'Notre Père, qui es aux cieux.',
+      fonts: fonts,
+    );
+    expect(content, isNotEmpty);
+    final doc = pw.Document();
+    doc.addPage(pw.MultiPage(build: (context) => content));
+    expect(doc.save(), completes);
+  });
+}

@@ -1,0 +1,131 @@
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/pdf/pdf_theme.dart';
+
+/// Mirrors YamlTextParser's own symbol regex (private to that file), built
+/// from its public constants so the two stay in sync.
+final RegExp _symbolRegex = RegExp(
+    '(${YamlTextParser.responsePattern}|${YamlTextParser.versicleGlyph}|\\+|/|\\*)');
+
+/// PDF counterpart of YamlTextWidget: renders the paragraphs
+/// YamlTextParser.parseText() already produced — the same parsed structure
+/// used on screen — with package:pdf widgets instead of Flutter ones, so the
+/// two renderers never re-derive formatting independently.
+List<pw.Widget> yamlTextPdfWidgets(
+  List<YamlTextParagraph> paragraphs,
+  PdfFonts fonts, {
+  double fontSize = pdfBodyFontSize,
+  double paragraphSpacing = pdfParagraphSpacing,
+  pw.TextAlign textAlign = pw.TextAlign.left,
+  PdfColor? redColor,
+  bool useSymbolColumn = false,
+}) {
+  final red = redColor ?? pdfLiturgicalRed;
+  final hasAnyLeadingSymbol =
+      paragraphs.any((p) => p.lines.any((l) => l.leadingSymbol != null));
+  final symbolColumn = useSymbolColumn || hasAnyLeadingSymbol;
+
+  final widgets = <pw.Widget>[];
+  for (var i = 0; i < paragraphs.length; i++) {
+    widgets.add(pw.Padding(
+      padding: pw.EdgeInsets.only(
+          bottom: i < paragraphs.length - 1 ? paragraphSpacing : 0),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: paragraphs[i]
+            .lines
+            .map((line) =>
+                _buildLine(line, fonts, fontSize, textAlign, red, symbolColumn))
+            .toList(),
+      ),
+    ));
+  }
+  return widgets;
+}
+
+pw.Widget _buildLine(YamlTextLine line, PdfFonts fonts, double fontSize,
+    pw.TextAlign textAlign, PdfColor red, bool symbolColumn) {
+  final spans = [
+    for (final segment in line.segments)
+      _segmentSpan(segment, fonts, fontSize, red),
+  ];
+  final textWidget = pw.Padding(
+    padding: pw.EdgeInsets.only(left: fontSize * 1.5 * line.indentLevel),
+    child: pw.RichText(
+      text: pw.TextSpan(children: spans),
+      textAlign: textAlign,
+    ),
+  );
+
+  if (!symbolColumn) return textWidget;
+
+  final symbol = line.leadingSymbol;
+  return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.SizedBox(
+        width: fontSize + 10,
+        child: symbol == null
+            ? pw.SizedBox()
+            : pw.RichText(
+                text: _symbolSpan(symbol, fonts, fontSize * 0.85, red),
+              ),
+      ),
+      pw.Expanded(child: textWidget),
+    ],
+  );
+}
+
+pw.InlineSpan _segmentSpan(YamlTextSegment segment, PdfFonts fonts,
+    double baseFontSize, PdfColor red) {
+  if (segment.isSuperscript) {
+    return pw.TextSpan(
+      text: segment.text,
+      style: pw.TextStyle(font: fonts.regular, fontSize: baseFontSize * 0.65),
+    );
+  }
+
+  final isRubric = segment.isRubric;
+  final fontSize = isRubric
+      ? baseFontSize - 2
+      : (segment.isInitial ? baseFontSize * 1.6 : baseFontSize);
+  final color = isRubric || segment.isInitial ? red : PdfColors.black;
+  final italic = isRubric || segment.isItalic;
+  final font = italic ? fonts.italic : fonts.regular;
+  final style = pw.TextStyle(font: font, fontSize: fontSize, color: color);
+
+  final parts = segment.text.split(_symbolRegex);
+  final matches = _symbolRegex.allMatches(segment.text).toList();
+  final children = <pw.InlineSpan>[];
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].isNotEmpty) {
+      children.add(pw.TextSpan(text: parts[i], style: style));
+    }
+    if (i < matches.length) {
+      children
+          .add(_symbolSpan(matches[i].group(0)!, fonts, fontSize * 0.85, red));
+    }
+  }
+  return pw.TextSpan(children: children);
+}
+
+/// A liturgical-symbol glyph (R/, V/, *, +), drawn with the LiturgicalSymbols
+/// font — see YamlTextParser.glyphFor, reused here so both renderers agree
+/// on which character represents which symbol.
+pw.InlineSpan _symbolSpan(
+    String symbol, PdfFonts fonts, double fontSize, PdfColor red) {
+  if (symbol == '/') {
+    return pw.TextSpan(
+      text: '/',
+      style: pw.TextStyle(font: fonts.regular, fontSize: fontSize, color: red),
+    );
+  }
+  final glyph = YamlTextParser.glyphFor(symbol, classic: true);
+  return pw.TextSpan(
+    text: glyph,
+    style: pw.TextStyle(font: fonts.symbols, fontSize: fontSize, color: red),
+  );
+}
