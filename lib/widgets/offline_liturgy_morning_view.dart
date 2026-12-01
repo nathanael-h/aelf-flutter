@@ -28,6 +28,9 @@ import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
+import 'package:aelf_flutter/pdf/morning_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 
 /// Main entry point for the Morning Prayer (Lauds) view.
 class MorningView extends StatefulWidget {
@@ -125,6 +128,7 @@ class MorningOfficeDisplay extends StatefulWidget {
 
 class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
   int _selectedInvitatoryPsalmIndex = 0;
+  bool _exportingPdf = false;
 
   @override
   void didUpdateWidget(MorningOfficeDisplay oldWidget) {
@@ -178,22 +182,66 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews()),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews()),
+                  ),
+                ),
+              ],
             ),
+          );
+    return Stack(
+      children: [
+        content,
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: FloatingActionButton.small(
+            heroTag: 'export-morning-pdf',
+            tooltip: 'Exporter en PDF',
+            onPressed: _exportingPdf ? null : () => _exportPdf(context),
+            child: _exportingPdf
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.picture_as_pdf),
           ),
-        ],
-      ),
+        ),
+      ],
     );
+  }
+
+  /// Exports the office exactly as currently displayed (invitatory psalm
+  /// choice and Our Father text included) to a PDF, then opens the OS share
+  /// sheet — see buildMorningOfficeContent for what's covered.
+  Future<void> _exportPdf(BuildContext context) async {
+    setState(() => _exportingPdf = true);
+    try {
+      final fonts = await PdfFonts.load();
+      final ourFather = context.read<LiturgyState>().displayedOurFather;
+      final content = buildMorningOfficeContent(
+        definition: widget.morningDefinition,
+        data: widget.morningData,
+        calendar: widget.calendar,
+        date: widget.date,
+        selectedInvitatoryPsalmIndex: _selectedInvitatoryPsalmIndex,
+        ourFatherContent: ourFather.content,
+        fonts: fonts,
+      );
+      await shareOfficePdf(content, 'laudes.pdf');
+    } finally {
+      if (mounted) setState(() => _exportingPdf = false);
+    }
   }
 
   Widget _buildScrollView(BuildContext context) {
