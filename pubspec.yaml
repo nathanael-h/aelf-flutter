@@ -67,6 +67,8 @@ dependencies:
   # Local copy with a Swift Package: see packages/flutter_pcm_sound/README.md.
   flutter_pcm_sound:
     path: packages/flutter_pcm_sound
+  printing: ^5.15.1
+  pdf: ^3.13.1
 
 # Uncomment on your local laptop if you need to use a local copy of 'offline_liturgy'
 # Comment again before doing a git commit and git push
