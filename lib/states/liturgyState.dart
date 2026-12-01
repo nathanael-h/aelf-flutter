@@ -688,14 +688,17 @@ class LiturgyState extends ChangeNotifier {
       liturgicalYear: yearLabel,
       psalterWeek: week,
       region: offlineRegion,
+      // The celebration already headlined above (day/degree/seasonText) would
+      // otherwise also appear in this list, duplicating it.
       dayFeasts: hasMovedToTomorrow
           ? const []
           : [
               for (final c in offlineDayFeasts)
-                DayFeastInfo(
-                  title: c.celebrationTitle ?? c.celebrationCode,
-                  colorName: c.liturgicalColor,
-                ),
+                if (c.celebrationCode != primary?.celebrationCode)
+                  DayFeastInfo(
+                    title: c.celebrationTitle ?? c.celebrationCode,
+                    colorName: c.liturgicalColor,
+                  ),
             ],
     );
   }

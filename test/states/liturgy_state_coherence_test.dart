@@ -610,6 +610,83 @@ void main() {
       expect(info.dayFeasts, hasLength(1));
       expect(info.dayFeasts.single.title, 'Un saint');
     });
+
+    test(
+        'a plain ferial day does not repeat itself in the feast list below '
+        'its own title', () async {
+      final state = await newState();
+      state.date = '2026-11-24';
+      state.liturgyType = 'offline_morning';
+      state.offlineMorning = {
+        'ot_34_2': CelebrationContext(
+          celebrationCode: 'ot_34_2',
+          ferialCode: 'ot_34_2',
+          date: DateTime(2026, 11, 24),
+          liturgicalTime: 'ot',
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      };
+      // detectCelebrations lists the ferial day itself alongside any other
+      // feast — here there is none, so it is the sole (and headlined) entry.
+      state.offlineDayFeasts = [
+        CelebrationContext(
+          celebrationCode: 'ot_34_2',
+          celebrationTitle: 'mardi',
+          date: DateTime(2026, 11, 24),
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      ];
+
+      final info = state.offlineHeaderInfo();
+      expect(info.dayFeasts, isEmpty);
+    });
+
+    test(
+        'a named feast does not repeat itself in the feast list, but the '
+        'ferial day it supersedes still shows', () async {
+      final state = await newState();
+      state.date = '2026-11-30';
+      state.liturgyType = 'offline_morning';
+      state.offlineMorning = {
+        'saint_andre': CelebrationContext(
+          celebrationCode: 'roman/saint_andre',
+          celebrationTitle: 'Saint André',
+          ferialCode: 'advent_1_1',
+          date: DateTime(2026, 11, 30),
+          liturgicalTime: 'advent',
+          precedence: 8,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      };
+      state.offlineDayFeasts = [
+        CelebrationContext(
+          celebrationCode: 'roman/saint_andre',
+          celebrationTitle: 'Saint André',
+          date: DateTime(2026, 11, 30),
+          precedence: 8,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+        CelebrationContext(
+          celebrationCode: 'advent_1_1',
+          celebrationTitle: 'Lundi de la première semaine de l’Avent',
+          date: DateTime(2026, 11, 30),
+          precedence: 13,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      ];
+
+      final info = state.offlineHeaderInfo();
+      expect(info.dayFeasts, hasLength(1));
+      expect(info.dayFeasts.single.title,
+          'Lundi de la première semaine de l’Avent');
+    });
   });
 
   group('date arithmetic for the offline cache', () {
