@@ -612,6 +612,44 @@ void main() {
     });
 
     test(
+        'a plain (non-eve) Compline never shows the day\'s feast list either',
+        () async {
+      final state = await newState();
+      state.date = '2026-11-24'; // a plain Tuesday, not the eve of a Sunday
+      state.liturgyType = 'offline_complines';
+      state.offlineComplines = {
+        'ot_34_2': ComplineDefinition(
+          context: CelebrationContext(
+            celebrationCode: 'ot_34_2',
+            ferialCode: 'ot_34_2',
+            date: DateTime(2026, 11, 24),
+            liturgicalTime: 'ot',
+            precedence: 13,
+            isCelebrable: true,
+            dataLoader: FileSystemDataLoader(),
+          ),
+          dayOfCompline: 'tuesday',
+          isEveCompline: false,
+        ),
+      };
+      state.offlineDayFeasts = [
+        CelebrationContext(
+          celebrationCode: 'roman/some_memorial',
+          celebrationTitle: 'Un saint',
+          date: DateTime(2026, 11, 24),
+          precedence: 12,
+          isCelebrable: true,
+          dataLoader: FileSystemDataLoader(),
+        ),
+      ];
+
+      final info = state.offlineHeaderInfo();
+      // primary.date == today here (not moved to tomorrow), yet the list
+      // must still be empty: by the time Compline is prayed, the day is over.
+      expect(info.dayFeasts, isEmpty);
+    });
+
+    test(
         'a plain ferial day does not repeat itself in the feast list below '
         'its own title', () async {
       final state = await newState();

@@ -676,9 +676,12 @@ class LiturgyState extends ChangeNotifier {
 
     // offlineDayFeasts is today's full feast list — meaningless once First
     // Vespers or an eve Compline has already moved the headlined celebration
-    // to tomorrow (primary's own date says so).
+    // to tomorrow (primary's own date says so), and just as meaningless for
+    // any Compline: by the time it is prayed, the day is already over.
     final bool hasMovedToTomorrow =
         primary != null && parsedDate != null && primary.date != parsedDate;
+    final bool hideDayFeasts =
+        hasMovedToTomorrow || liturgyType == 'offline_complines';
 
     return OfficeHeaderInfo.fromOfflineDay(
       day: day,
@@ -690,7 +693,7 @@ class LiturgyState extends ChangeNotifier {
       region: offlineRegion,
       // The celebration already headlined above (day/degree/seasonText) would
       // otherwise also appear in this list, duplicating it.
-      dayFeasts: hasMovedToTomorrow
+      dayFeasts: hideDayFeasts
           ? const []
           : [
               for (final c in offlineDayFeasts)
