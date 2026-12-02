@@ -7,11 +7,13 @@ import 'package:pdf/widgets.dart' as pw;
 class PdfFonts {
   final pw.Font regular;
   final pw.Font italic;
+  final pw.Font bold;
   final pw.Font symbols;
 
   const PdfFonts({
     required this.regular,
     required this.italic,
+    required this.bold,
     required this.symbols,
   });
 
@@ -29,11 +31,14 @@ class PdfFonts {
         await rootBundle.load('assets/fonts/LibertinusSerif-Regular.ttf');
     final italicData =
         await rootBundle.load('assets/fonts/LibertinusSerif-Italic.ttf');
+    final boldData =
+        await rootBundle.load('assets/fonts/LibertinusSerif-Bold.ttf');
     final symbolsData =
         await rootBundle.load('assets/fonts/LiturgicalSymbols-Regular.ttf');
     return PdfFonts(
       regular: pw.Font.ttf(regularData),
       italic: pw.Font.ttf(italicData),
+      bold: pw.Font.ttf(boldData),
       symbols: pw.Font.ttf(symbolsData),
     );
   }

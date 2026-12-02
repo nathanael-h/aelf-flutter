@@ -159,6 +159,8 @@ flutter:
         - asset: assets/fonts/LibertinusSerif-Regular.ttf
         - asset: assets/fonts/LibertinusSerif-Italic.ttf
           style: italic
+        - asset: assets/fonts/LibertinusSerif-Bold.ttf
+          weight: 700
     - family: RobotoLiturgy
       fonts:
         - asset: assets/fonts/RobotoLiturgy-Regular.ttf

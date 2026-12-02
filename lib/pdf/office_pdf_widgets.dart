@@ -8,9 +8,9 @@ import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 
 /// Shared, small PDF widgets used by every office export — the PDF
 /// counterparts of the office_common_widgets used on screen. Visual
-/// simplifications from their Flutter originals: no small-caps or true bold
-/// weight (no matching font variant is embedded), and antiphon markers
-/// (A., A1., A2.) are dropped as purely decorative.
+/// simplifications from their Flutter originals: no small caps (titles use
+/// plain bold instead), and antiphon markers (A., A1., A2.) are dropped as
+/// purely decorative.
 
 /// Same mapping as lib/utils/liturgical_colors.dart's getLiturgicalColor,
 /// using the same Material color values.
@@ -38,7 +38,7 @@ PdfColor pdfLiturgicalColorFor(String? colorName) {
 }
 
 /// A section title, as LiturgyPartTitle renders it (bold, in the liturgical
-/// red) — here, larger size and colour stand in for the bold weight.
+/// red) — small caps aside, no font for those is embedded.
 pw.Widget pdfSectionTitle(String? text, PdfFonts fonts,
     {bool topSpace = true}) {
   if (text == null || text.isEmpty) return pw.SizedBox();
@@ -47,7 +47,7 @@ pw.Widget pdfSectionTitle(String? text, PdfFonts fonts,
     child: pw.Text(
       text,
       style: pw.TextStyle(
-          font: fonts.regular,
+          font: fonts.bold,
           fontSize: pdfTitleFontSize,
           color: pdfLiturgicalRed),
     ),
@@ -70,8 +70,7 @@ pw.Widget pdfContentTitle(String text, PdfFonts fonts) {
         ),
         pw.Expanded(
           child: pw.Text(text,
-              style:
-                  pw.TextStyle(font: fonts.regular, fontSize: pdfBodyFontSize)),
+              style: pw.TextStyle(font: fonts.bold, fontSize: pdfBodyFontSize)),
         ),
       ],
     ),
@@ -95,7 +94,7 @@ pw.Widget pdfOfficeHeader({
         title ?? '',
         textAlign: pw.TextAlign.center,
         style: pw.TextStyle(
-            font: fonts.regular,
+            font: fonts.bold,
             fontSize: pdfOfficeTitleFontSize,
             color: pdfLiturgicalRed),
       ),

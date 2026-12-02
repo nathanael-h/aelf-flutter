@@ -314,8 +314,7 @@ List<pw.Widget> _gospelWidgets(
                   color: pdfLiturgicalRed)),
           pw.TextSpan(
               text: ' Évangile de Jésus-Christ selon saint $evangelist',
-              style:
-                  pw.TextStyle(font: fonts.regular, fontSize: pdfBodyFontSize)),
+              style: pw.TextStyle(font: fonts.bold, fontSize: pdfBodyFontSize)),
         ]),
       ),
     ));
