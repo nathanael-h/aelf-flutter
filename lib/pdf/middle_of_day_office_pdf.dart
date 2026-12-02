@@ -15,14 +15,6 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
 pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
     style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
 
-List<pw.Widget> _antiphonFrame(List<String> antiphons, PdfFonts fonts) =>
-    antiphons.isEmpty
-        ? []
-        : [
-            pdfAntiphonFrame(
-                [for (final a in antiphons) pdfAntiphonText(a, fonts)])
-          ];
-
 /// Assembles one middle-of-day hour (Tierce, Sexte or None) exactly as
 /// currently displayed — every section in the same order as its scroll view
 /// (see offline_liturgy_middle_of_day_view.dart's _buildScrollView) — into
@@ -83,14 +75,14 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
     final antiphons = entry.antiphon ?? const <String>[];
     widgets
         .add(pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm!), fonts));
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
     }
     if (antiphons.isNotEmpty) {
       widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(_antiphonFrame(antiphons, fonts));
+      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     }
   }
 

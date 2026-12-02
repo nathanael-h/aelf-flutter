@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart';
+import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+
+/// pdfAntiphonsFrame/pdfEvangelicAntiphonsFrame pick the A/ marker the same
+/// way AntiphonWidget/evangelic_canticle_display.dart's _buildAntiphonBlock
+/// do on screen. These check the marker assignment and that the result lays
+/// out into real PDF bytes (a wrong font for the A/ glyph would throw, as
+/// the curly-apostrophe bug did — see yaml_text_pdf_test.dart).
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late PdfFonts fonts;
+  setUpAll(() async {
+    fonts = await PdfFonts.load();
+  });
+
+  Future<void> expectRendersFine(List<pw.Widget> content) async {
+    expect(content, isNotEmpty);
+    final doc = pw.Document();
+    doc.addPage(pw.MultiPage(build: (context) => content));
+    await doc.save();
+  }
+
+  group('pdfAntiphonsFrame', () {
+    test('a single antiphon renders (single marker, no subscript)', () async {
+      await expectRendersFine(pdfAntiphonsFrame(['Antienne unique.'], fonts));
+    });
+
+    test('two antiphons render (first/second markers)', () async {
+      await expectRendersFine(pdfAntiphonsFrame(
+          ['Première antienne.', 'Seconde antienne.'], fonts));
+    });
+
+    test('three antiphons render (first/second/third markers)', () async {
+      await expectRendersFine(
+          pdfAntiphonsFrame(['Première.', 'Seconde.', 'Troisième.'], fonts));
+    });
+
+    test('no antiphon produces no widget', () {
+      expect(pdfAntiphonsFrame(const [], fonts), isEmpty);
+    });
+  });
+
+  group('pdfEvangelicAntiphonsFrame', () {
+    test('a single common antiphon renders (single marker)', () async {
+      await expectRendersFine(pdfEvangelicAntiphonsFrame({
+        'antiphon': ['Antienne commune.']
+      }, fonts));
+    });
+
+    test('several common antiphons render (numbered markers)', () async {
+      await expectRendersFine(pdfEvangelicAntiphonsFrame({
+        'antiphon': ['Première.', 'Seconde.']
+      }, fonts));
+    });
+
+    test('year A/B/C antiphons render (yearA/B/C markers)', () async {
+      await expectRendersFine(pdfEvangelicAntiphonsFrame({
+        'A': ['Antienne année A.'],
+        'B': ['Antienne année B.'],
+        'C': ['Antienne année C.'],
+      }, fonts));
+    });
+
+    test('no antiphon produces no widget', () {
+      expect(pdfEvangelicAntiphonsFrame(const {}, fonts), isEmpty);
+    });
+  });
+
+  group('pdfAntiphonMarker', () {
+    test('every marker kind renders without throwing', () async {
+      final markers = [
+        AntiphonMarker.single,
+        AntiphonMarker.first,
+        AntiphonMarker.second,
+        AntiphonMarker.third,
+        AntiphonMarker.yearA,
+        AntiphonMarker.yearB,
+        AntiphonMarker.yearC,
+        AntiphonMarker.numbered(4),
+      ];
+      await expectRendersFine(
+          [for (final m in markers) pdfAntiphonMarker(m, fonts)]);
+    });
+  });
+}

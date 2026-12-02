@@ -15,14 +15,6 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
 pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
     style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
 
-List<pw.Widget> _antiphonFrame(List<String> antiphons, PdfFonts fonts) =>
-    antiphons.isEmpty
-        ? []
-        : [
-            pdfAntiphonFrame(
-                [for (final a in antiphons) pdfAntiphonText(a, fonts)])
-          ];
-
 /// Assembles Vespers (Évening Prayer) exactly as currently displayed — every
 /// section in the same order as its scroll view (see
 /// offline_liturgy_vespers_view.dart's _buildScrollView) — into one PDF
@@ -92,14 +84,14 @@ List<pw.Widget> buildVespersOfficeContent({
     if ((psalm?.biblicalReference ?? '').isNotEmpty) {
       widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
     }
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
     }
     if (antiphons.isNotEmpty) {
       widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(_antiphonFrame(antiphons, fonts));
+      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     }
   }
 
@@ -131,16 +123,15 @@ List<pw.Widget> buildVespersOfficeContent({
     if ((canticle.biblicalReference ?? '').isNotEmpty) {
       widgets.add(pdfBiblicalReference(canticle.biblicalReference!, fonts));
     }
-    final antiphons =
-        (data.evangelicAntiphon ?? const {}).values.expand((l) => l).toList();
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    final antiphons = data.evangelicAntiphon ?? const {};
+    widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
     if (canticle.content.isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));
     }
     if (antiphons.isNotEmpty) {
       widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(_antiphonFrame(antiphons, fonts));
+      widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
     }
   }
 

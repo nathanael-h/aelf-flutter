@@ -12,6 +12,8 @@ import 'package:aelf_flutter/pdf/psalm_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
     show officeAdditionalInfo;
+import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart'
+    show AntiphonMarker;
 
 /// Liturgical times during which "Alléluia" is never said — mirrors
 /// offline_liturgy_mass_view.dart's own _noAlleluiaTimes.
@@ -237,7 +239,8 @@ List<pw.Widget> _psalmWidgets(MassPsalm p, String label, PdfFonts fonts) {
   if (chorus.isNotEmpty) {
     widgets.add(pdfAntiphonFrame([
       for (final c in chorus) ...[
-        if ((c.content ?? '').isNotEmpty) pdfAntiphonText(c.content!, fonts),
+        if ((c.content ?? '').isNotEmpty)
+          pdfAntiphonText(c.content!, fonts, marker: AntiphonMarker.single),
       ],
     ]));
   }

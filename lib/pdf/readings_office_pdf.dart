@@ -16,14 +16,6 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
 pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
     style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
 
-List<pw.Widget> _antiphonFrame(List<String> antiphons, PdfFonts fonts) =>
-    antiphons.isEmpty
-        ? []
-        : [
-            pdfAntiphonFrame(
-                [for (final a in antiphons) pdfAntiphonText(a, fonts)])
-          ];
-
 /// Assembles the Office of Readings exactly as currently displayed — every
 /// section in the same order as its scroll view (see
 /// offline_liturgy_readings_view.dart's _buildScrollView) — into one PDF
@@ -96,14 +88,14 @@ List<pw.Widget> buildReadingsOfficeContent({
     if ((psalm?.biblicalReference ?? '').isNotEmpty) {
       widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
     }
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
     }
     if (antiphons.isNotEmpty) {
       widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(_antiphonFrame(antiphons, fonts));
+      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     }
     if (i == 2 && (data.verse ?? '').isNotEmpty) {
       widgets.add(pw.SizedBox(height: 8));

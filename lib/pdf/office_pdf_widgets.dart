@@ -5,12 +5,19 @@ import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
+import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart'
+    show AntiphonMarker;
 
 /// Shared, small PDF widgets used by every office export — the PDF
-/// counterparts of the office_common_widgets used on screen. Visual
-/// simplifications from their Flutter originals: no small caps (titles use
-/// plain bold instead), and antiphon markers (A., A1., A2.) are dropped as
-/// purely decorative.
+/// counterparts of the office_common_widgets used on screen. The one visual
+/// simplification left from their Flutter originals: no small caps (titles
+/// use plain bold instead).
+
+/// A/ antiphon glyph of the LiturgicalSymbols font — see
+/// AntiphonMarkerIcon. Always the classic (serif) codepoint: the PDF export
+/// doesn't follow the app's classic/modern display toggle (see
+/// yaml_text_pdf.dart's own glyphFor(classic: true) calls).
+const String _antiphonGlyph = '';
 
 /// Same mapping as lib/utils/liturgical_colors.dart's getLiturgicalColor,
 /// using the same Material color values.
@@ -168,22 +175,115 @@ pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
   );
 }
 
-/// One antiphon's italic text, as AntiphonWidget renders it (its decorative
-/// A1/A2/A3 marker is dropped — see file doc).
-pw.Widget pdfAntiphonText(String antiphon, PdfFonts fonts,
-    {String? reference}) {
-  final children = <pw.Widget>[];
-  if (reference != null && reference.isNotEmpty) {
-    children.add(pdfBiblicalReference(reference, fonts));
+/// The A/ marker preceding an antiphon, with its index (if any) as a
+/// subscript — the PDF counterpart of AntiphonMarkerIcon. The downward
+/// baseline shift AntiphonMarkerIcon gives the subscript isn't reproduced
+/// (package:pdf's RichText has no per-span baseline offset); it's just
+/// drawn smaller, right after the glyph.
+pw.Widget pdfAntiphonMarker(AntiphonMarker marker, PdfFonts fonts) {
+  final glyphSize = (pdfBodyFontSize - 1) * 0.85;
+  final spans = <pw.InlineSpan>[
+    pw.TextSpan(
+        text: _antiphonGlyph,
+        style: pw.TextStyle(
+            font: fonts.symbols, fontSize: glyphSize, color: pdfLiturgicalRed)),
+  ];
+  final index = marker.index;
+  if (index != null) {
+    spans.add(pw.TextSpan(
+        text: index,
+        style: pw.TextStyle(
+            font: fonts.bold,
+            fontSize: glyphSize * 0.7,
+            color: pdfLiturgicalRed)));
   }
-  children.addAll(yamlTextPdfWidgets(
-    YamlTextParser.parseText(antiphon, inTextSymbol: true),
-    fonts,
-    fontSize: pdfBodyFontSize - 1,
-    paragraphSpacing: 4,
-  ));
+  return pw.SizedBox(
+      width: pdfBodyFontSize,
+      child: pw.RichText(text: pw.TextSpan(children: spans)));
+}
+
+/// One antiphon's italic text with its A/ marker in a leading column — the
+/// PDF counterpart of AntiphonWidget. [marker] is omitted for antiphons that
+/// never carry one on screen (Mass's entrance/communion antiphons — see
+/// _MassAntiphonContent).
+pw.Widget pdfAntiphonText(String antiphon, PdfFonts fonts,
+    {String? reference, AntiphonMarker? marker}) {
+  final rows = <pw.Widget>[];
+  if (reference != null && reference.isNotEmpty) {
+    rows.add(pdfBiblicalReference(reference, fonts));
+  }
+  final textColumn = pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: yamlTextPdfWidgets(
+      YamlTextParser.parseText(antiphon, inTextSymbol: true),
+      fonts,
+      fontSize: pdfBodyFontSize - 1,
+      paragraphSpacing: 4,
+    ),
+  );
+  if (marker == null) {
+    rows.add(textColumn);
+  } else {
+    rows.add(pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pdfAntiphonMarker(marker, fonts),
+        pw.SizedBox(width: 4),
+        pw.Expanded(child: textColumn),
+      ],
+    ));
+  }
   return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start, children: children);
+      crossAxisAlignment: pw.CrossAxisAlignment.start, children: rows);
+}
+
+/// One or several antiphons (e.g. a psalm's or the invitatory's) in a
+/// bordered frame, each marked single/A1/A2/A3 depending on how many there
+/// are — the PDF counterpart of AntiphonWidget wrapped in AntiphonFrame, as
+/// used for everything but the evangelic canticles (see
+/// pdfEvangelicAntiphonsFrame) and Mass's entrance/communion/chorus
+/// antiphons (their own marker rules — see mass_office_pdf.dart).
+List<pw.Widget> pdfAntiphonsFrame(List<String> antiphons, PdfFonts fonts) {
+  if (antiphons.isEmpty) return [];
+  const markers = [
+    AntiphonMarker.first,
+    AntiphonMarker.second,
+    AntiphonMarker.third
+  ];
+  return [
+    pdfAntiphonFrame([
+      for (var i = 0; i < antiphons.length; i++)
+        pdfAntiphonText(antiphons[i], fonts,
+            marker: antiphons.length == 1 ? AntiphonMarker.single : markers[i]),
+    ]),
+  ];
+}
+
+/// An evangelic canticle's antiphon(s) (Benedictus/Magnificat/Nunc
+/// dimittis), keyed by liturgical year ('A'/'B'/'C') or 'antiphon' for the
+/// common one — the PDF counterpart of evangelic_canticle_display.dart's
+/// _buildAntiphonBlock: year keys get the yearA/B/C marker, several common
+/// ones are numbered, a single one is unmarked.
+List<pw.Widget> pdfEvangelicAntiphonsFrame(
+    Map<String, List<String>> antiphons, PdfFonts fonts) {
+  if (antiphons.isEmpty) return [];
+  final children = <pw.Widget>[];
+  for (final entry in antiphons.entries) {
+    final values = entry.value;
+    for (var j = 0; j < values.length; j++) {
+      if (children.isNotEmpty) children.add(pw.SizedBox(height: 8));
+      final AntiphonMarker marker = switch (entry.key) {
+        'A' => AntiphonMarker.yearA,
+        'B' => AntiphonMarker.yearB,
+        'C' => AntiphonMarker.yearC,
+        _ => values.length > 1
+            ? AntiphonMarker.numbered(j + 1)
+            : AntiphonMarker.single,
+      };
+      children.add(pdfAntiphonText(values[j], fonts, marker: marker));
+    }
+  }
+  return [pdfAntiphonFrame(children)];
 }
 
 /// A biblical reference, right-aligned under its text — the PDF counterpart

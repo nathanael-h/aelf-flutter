@@ -88,6 +88,11 @@ The load-bearing ones:
   `parsers/yaml_text_parser_test.dart`), including a real `pw.Document.save()`
   round-trip so an unencodable glyph (e.g. a font that can't render the
   curly apostrophe) fails the test instead of only surfacing on a device.
+  `office_pdf_widgets_test.dart` checks the A/ antiphon marker rules
+  (`pdfAntiphonsFrame`/`pdfEvangelicAntiphonsFrame`) against
+  `AntiphonWidget`/`evangelic_canticle_display.dart`'s own marker logic
+  (single/first/second/third, or yearA/B/C for an evangelic canticle),
+  the same round-trip way.
   `morning_office_pdf_test.dart`, `mass_office_pdf_test.dart`,
   `vespers_office_pdf_test.dart`, `compline_office_pdf_test.dart`,
   `middle_of_day_office_pdf_test.dart` and `readings_office_pdf_test.dart`

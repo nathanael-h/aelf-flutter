@@ -15,14 +15,6 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
 pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
     style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
 
-List<pw.Widget> _antiphonFrame(List<String> antiphons, PdfFonts fonts) =>
-    antiphons.isEmpty
-        ? []
-        : [
-            pdfAntiphonFrame(
-                [for (final a in antiphons) pdfAntiphonText(a, fonts)])
-          ];
-
 /// Assembles the Morning Prayer (Laudes) office exactly as currently
 /// displayed — every section in the same order as its scroll view (see
 /// MorningOfficeDisplay._buildScrollView) — into one PDF content list.
@@ -70,7 +62,7 @@ List<pw.Widget> buildMorningOfficeContent({
     widgets.add(
         pdfSectionTitle(liturgyLabels['invitatory'] ?? 'Invitatoire', fonts));
     final antiphons = invitatory.antiphon ?? const <String>[];
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
 
     final psalmsData = invitatory.psalmsData;
     final selectedPsalm = (psalmsData != null &&
@@ -83,7 +75,7 @@ List<pw.Widget> buildMorningOfficeContent({
           PsalmParser.parseContent(selectedPsalm.content), fonts));
       if (antiphons.isNotEmpty) {
         widgets.add(pw.SizedBox(height: 10));
-        widgets.addAll(_antiphonFrame(antiphons, fonts));
+        widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
       }
     } else {
       widgets.add(
@@ -119,14 +111,14 @@ List<pw.Widget> buildMorningOfficeContent({
     if ((psalm?.biblicalReference ?? '').isNotEmpty) {
       widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
     }
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
     }
     if (antiphons.isNotEmpty) {
       widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(_antiphonFrame(antiphons, fonts));
+      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     }
   }
 
@@ -158,16 +150,15 @@ List<pw.Widget> buildMorningOfficeContent({
     if ((canticle.biblicalReference ?? '').isNotEmpty) {
       widgets.add(pdfBiblicalReference(canticle.biblicalReference!, fonts));
     }
-    final antiphons =
-        (data.evangelicAntiphon ?? const {}).values.expand((l) => l).toList();
-    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    final antiphons = data.evangelicAntiphon ?? const {};
+    widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
     if (canticle.content.isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));
     }
     if (antiphons.isNotEmpty) {
       widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(_antiphonFrame(antiphons, fonts));
+      widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
     }
   }
 
