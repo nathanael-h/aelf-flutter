@@ -54,7 +54,8 @@ test/
                  about popup (latest changelog entry as « Nouvelle version »)
   data/          appSections integrity
   pdf/           PDF export: YamlTextParser/PsalmParser → package:pdf
-                 renderers, and the Mass/Lauds office assemblers
+                 renderers, and the per-office content assemblers (Mass,
+                 Lauds, Vespers, Compline, Tierce/Sexte/None, Readings)
 ```
 
 The load-bearing ones:
@@ -80,15 +81,22 @@ The load-bearing ones:
 - **`widgets/verse_alignment_test.dart`** — the layout invariant from
   `CLAUDE.md`: `BibleVerseId`, `verseIdPlaceholder` and `liturgyRowIndentWidth`
   measure the same width at every zoom level, and the right gap stays 15px.
-- **`pdf/`** — the PDF export (Mass and Lauds "Exporter en PDF" button).
-  `yaml_text_pdf_test.dart` and `psalm_pdf_test.dart` check the two
+- **`pdf/`** — the PDF export (the "Partager" button, for every offline
+  office). `yaml_text_pdf_test.dart` and `psalm_pdf_test.dart` check the two
   package:pdf renderers against `YamlTextParser`/`PsalmParser`'s own parsed
   output (not against raw text — the parsing rules themselves are covered by
   `parsers/yaml_text_parser_test.dart`), including a real `pw.Document.save()`
   round-trip so an unencodable glyph (e.g. a font that can't render the
   curly apostrophe) fails the test instead of only surfacing on a device.
-  `morning_office_pdf_test.dart`/`mass_office_pdf_test.dart` assemble a
-  representative office end to end the same way.
+  `morning_office_pdf_test.dart`, `mass_office_pdf_test.dart`,
+  `vespers_office_pdf_test.dart`, `compline_office_pdf_test.dart`,
+  `middle_of_day_office_pdf_test.dart` and `readings_office_pdf_test.dart`
+  each assemble a representative office end to end the same way. The Office
+  of Readings' biblical/patristic reading choice, when a memorial proposes
+  more than one, always exports the first — that choice lives in its own
+  nested widget State with no non-invasive way to read it from the export
+  code, the one simplification from "exactly what's displayed" in the whole
+  feature.
 
 ### Region, location and office coherence
 

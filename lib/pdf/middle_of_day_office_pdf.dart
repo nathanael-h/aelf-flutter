@@ -1,0 +1,128 @@
+import 'package:offline_liturgy/offline_liturgy.dart';
+import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
+import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/pdf/pdf_theme.dart';
+import 'package:aelf_flutter/pdf/psalm_pdf.dart';
+import 'package:aelf_flutter/parsers/psalm_parser.dart';
+import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
+import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
+    show getPsalmDisplayTitle, officeAdditionalInfo;
+
+pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
+    style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
+
+List<pw.Widget> _antiphonFrame(List<String> antiphons, PdfFonts fonts) =>
+    antiphons.isEmpty
+        ? []
+        : [
+            pdfAntiphonFrame(
+                [for (final a in antiphons) pdfAntiphonText(a, fonts)])
+          ];
+
+/// Assembles one middle-of-day hour (Tierce, Sexte or None) exactly as
+/// currently displayed — every section in the same order as its scroll view
+/// (see offline_liturgy_middle_of_day_view.dart's _buildScrollView) — into
+/// one PDF content list. [hymns], [hourOffice] and [psalmody] are that
+/// specific hour's own (see SexteView/TierceView/NoneView's selectors),
+/// already picked by the caller.
+List<pw.Widget> buildMiddleOfDayOfficeContent({
+  required CelebrationContext definition,
+  required List<HymnEntry>? hymns,
+  required HourOffice? hourOffice,
+  required List<PsalmEntry>? psalmody,
+  required List<String>? sharedOration,
+  required Calendar calendar,
+  required DateTime date,
+  required PdfFonts fonts,
+}) {
+  final additionalInfo =
+      officeAdditionalInfo(definition.liturgicalTime, calendar, date);
+  final isLent = definition.liturgicalTime == 'lent' ||
+      definition.liturgicalTime == 'holyweek';
+
+  final widgets = <pw.Widget>[
+    pdfOfficeHeader(
+      title: definition.officeDescription,
+      liturgicalColor: definition.liturgicalColor,
+      typeLabel: definition.celebrationDisplayLabel,
+      additionalInfo: additionalInfo,
+      celebrationDescription: definition.celebrationDescription,
+      fonts: fonts,
+    ),
+  ];
+
+  widgets.add(pdfSectionTitle(liturgyLabels['introduction'], fonts));
+  widgets.addAll(yamlTextPdfWidgets(
+      YamlTextParser.parseText(isLent
+          ? (liturgyLabels['officeIntroductionLent'] ?? '')
+          : (liturgyLabels['officeIntroduction'] ?? '')),
+      fonts,
+      useSymbolColumn: true));
+
+  // Hymn — the first proposed one, as selected by default on screen.
+  widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
+  final hymn = (hymns ?? const <HymnEntry>[]).firstOrNull;
+  final hymnContent = hymn?.hymnData?.content;
+  if (hymnContent != null) {
+    widgets.addAll(yamlTextPdfWidgets(
+        YamlTextParser.parseText(hymnContent), fonts,
+        useSymbolColumn: true));
+  } else {
+    widgets.add(_italicNote(liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts));
+  }
+
+  // Psalmody
+  widgets.add(pdfSectionTitle(liturgyLabels['psalmody'] ?? 'Psalmodie', fonts));
+  for (final entry
+      in (psalmody ?? const <PsalmEntry>[]).where((p) => p.psalm != null)) {
+    final psalm = entry.psalmData;
+    final antiphons = entry.antiphon ?? const <String>[];
+    widgets
+        .add(pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm!), fonts));
+    widgets.addAll(_antiphonFrame(antiphons, fonts));
+    if ((psalm?.content ?? '').isNotEmpty) {
+      widgets.addAll(
+          psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
+    }
+    if (antiphons.isNotEmpty) {
+      widgets.add(pw.SizedBox(height: 10));
+      widgets.addAll(_antiphonFrame(antiphons, fonts));
+    }
+  }
+
+  // Capitule: short reading, responsory, oration (the hour's own takes
+  // precedence over the shared one — see offline_liturgy_middle_of_day_view's
+  // _CapituleTab), blessing.
+  widgets.add(
+      pdfSectionTitle(liturgyLabels['word_of_god'] ?? 'Parole de Dieu', fonts));
+  final reading = hourOffice?.reading;
+  if ((reading?.biblicalReference ?? '').isNotEmpty) {
+    widgets.add(pdfBiblicalReference(reading!.biblicalReference!, fonts));
+  }
+  if ((reading?.content ?? '').isNotEmpty) {
+    widgets.addAll(
+        yamlTextPdfWidgets(YamlTextParser.parseText(reading!.content!), fonts));
+  }
+  widgets.add(pdfSectionTitle(liturgyLabels['responsory'] ?? 'Répons', fonts));
+  widgets.addAll(yamlTextPdfWidgets(
+      YamlTextParser.parseText(
+          hourOffice?.responsory ?? liturgyLabels['no-responsory'] ?? ''),
+      fonts,
+      useSymbolColumn: true));
+  widgets.add(pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts));
+  widgets.addAll(pdfOrations(
+      hourOffice?.oration != null ? [hourOffice!.oration!] : sharedOration,
+      fonts));
+  widgets.add(pdfSectionTitle(liturgyLabels['blessing'], fonts));
+  widgets.addAll(yamlTextPdfWidgets(
+      YamlTextParser.parseText(
+          liturgyLabels['shortBlessing'] ?? 'shortBlessing'),
+      fonts,
+      useSymbolColumn: true));
+
+  return widgets;
+}
