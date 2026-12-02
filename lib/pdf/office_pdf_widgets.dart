@@ -117,14 +117,18 @@ pw.Widget pdfOfficeHeader({
       alignment: pw.Alignment.centerRight,
       child: pw.Text(additionalInfo,
           style: pw.TextStyle(
-              font: fonts.italic, fontSize: 9, color: PdfColors.grey700)),
+              font: fonts.italic,
+              fontSize: pdfSmallFontSize,
+              color: PdfColors.grey700)),
     ));
   }
   if (typeLabel != null && typeLabel.isNotEmpty) {
     children.add(pw.Center(
       child: pw.Text(typeLabel,
           style: pw.TextStyle(
-              font: fonts.italic, fontSize: 11, color: PdfColors.grey700)),
+              font: fonts.italic,
+              fontSize: pdfBodyFontSize,
+              color: PdfColors.grey700)),
     ));
   }
   if (celebrationDescription != null && celebrationDescription.isNotEmpty) {
@@ -139,7 +143,7 @@ pw.Widget pdfOfficeHeader({
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: yamlTextPdfWidgets(
             YamlTextParser.parseText(celebrationDescription), fonts,
-            fontSize: 10),
+            fontSize: pdfBodyFontSize - 2),
       ),
     ));
   }
@@ -189,7 +193,9 @@ pw.Widget pdfBiblicalReference(String reference, PdfFonts fonts) {
     alignment: pw.Alignment.centerRight,
     child: pw.Text(reference,
         style: pw.TextStyle(
-            font: fonts.italic, fontSize: 9, color: PdfColors.grey700)),
+            font: fonts.italic,
+            fontSize: pdfSmallFontSize,
+            color: PdfColors.grey700)),
   );
 }
 

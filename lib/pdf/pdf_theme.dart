@@ -5,10 +5,14 @@ import 'package:pdf/widgets.dart' as pw;
 /// lib/utils/theme_provider.dart) — a PDF page has no dark mode.
 final PdfColor pdfLiturgicalRed = PdfColor.fromHex('#BF2328');
 
-const double pdfBodyFontSize = 11;
-const double pdfTitleFontSize = 14;
-const double pdfOfficeTitleFontSize = 18;
-const double pdfParagraphSpacing = 8;
+// Matches the app's own on-screen defaults at 100% zoom (body text 16,
+// LiturgyPartTitle/OfficeTitle 20) rather than a print-sized 11pt — the
+// export is meant to be comfortably readable, not densely typeset.
+const double pdfBodyFontSize = 16;
+const double pdfTitleFontSize = 20;
+const double pdfOfficeTitleFontSize = 26;
+const double pdfSmallFontSize = 13;
+const double pdfParagraphSpacing = 12;
 
 final pw.EdgeInsets pdfPageMargin =
     const pw.EdgeInsets.fromLTRB(36, 48, 36, 48);
