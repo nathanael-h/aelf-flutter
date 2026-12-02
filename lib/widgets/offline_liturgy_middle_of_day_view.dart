@@ -16,6 +16,10 @@ import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
+import 'package:aelf_flutter/pdf/middle_of_day_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Generic widget shared by TierceView, SexteView and NoneView.
 /// [hymnSelector] extracts the relevant hymn list from [MiddleOfDay].
@@ -184,22 +188,40 @@ class _OfficeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(context),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs(context)),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews(context)),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(context),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs(context)),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews(context)),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
+  }
+
+  /// Exports this hour (Tierce, Sexte or None) exactly as currently
+  /// displayed to a PDF, then opens the OS share sheet — see
+  /// buildMiddleOfDayOfficeContent for what's covered.
+  Future<void> _exportPdf() async {
+    final fonts = await PdfFonts.load();
+    final content = buildMiddleOfDayOfficeContent(
+      definition: definition,
+      hymns: hymnSelector(officeData),
+      hourOffice: hourOfficeSelector(officeData),
+      psalmody: psalmodySelector(officeData),
+      sharedOration: officeData.oration,
+      calendar: calendar,
+      date: date,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, '${officeName.toLowerCase()}.pdf');
   }
 
   Widget _buildScrollView(BuildContext context) {

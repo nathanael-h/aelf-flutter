@@ -18,6 +18,10 @@ import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/biblical_reference_button.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/te_deum_language_button.dart';
+import 'package:aelf_flutter/pdf/readings_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Readings View
 ///
@@ -159,24 +163,44 @@ class ReadingsOfficeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(context),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs(context)),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(
-                children: _buildTabViews(context),
-              ),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(context),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs(context)),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(
+                      children: _buildTabViews(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(
+        export: () => _exportPdf(context), child: content);
+  }
+
+  /// Exports the Office of Readings exactly as currently displayed (Te Deum
+  /// language included) to a PDF, then opens the OS share sheet — see
+  /// buildReadingsOfficeContent for what's covered and its one
+  /// simplification (the biblical/patristic reading choice, when several are
+  /// proposed, isn't threaded through from its own nested State).
+  Future<void> _exportPdf(BuildContext context) async {
+    final teDeumLatin = context.read<LiturgyState>().teDeumLatin;
+    final fonts = await PdfFonts.load();
+    final content = buildReadingsOfficeContent(
+      definition: readingsDefinition,
+      data: readingsData,
+      calendar: calendar,
+      date: date,
+      teDeumLatin: teDeumLatin,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, 'lectures.pdf');
   }
 
   Widget _buildScrollView(BuildContext context) {

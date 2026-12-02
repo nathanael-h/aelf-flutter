@@ -20,6 +20,10 @@ import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/utils/settings.dart';
+import 'package:aelf_flutter/pdf/compline_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Compline View
 class ComplineView extends StatefulWidget {
@@ -168,18 +172,33 @@ class ComplineOfficeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(child: PinchZoomSelectionArea(child: _buildTabBarView())),
-        ],
-      ),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                    child: PinchZoomSelectionArea(child: _buildTabBarView())),
+              ],
+            ),
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
+  }
+
+  /// Exports Compline exactly as currently displayed to a PDF, then opens
+  /// the OS share sheet — see buildComplineOfficeContent for what's covered.
+  Future<void> _exportPdf() async {
+    final definition = complineDefinitionsList[selectedKey]!;
+    final fonts = await PdfFonts.load();
+    final content = buildComplineOfficeContent(
+      definition: definition,
+      data: compline,
+      calendar: calendar,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, 'complies.pdf');
   }
 
   Widget _buildScrollView(BuildContext context) {

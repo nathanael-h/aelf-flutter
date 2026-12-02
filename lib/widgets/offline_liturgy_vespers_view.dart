@@ -21,6 +21,10 @@ import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
+import 'package:aelf_flutter/pdf/vespers_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Vespers View
 ///
@@ -180,22 +184,40 @@ class VespersOfficeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(context),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs(context)),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews(context)),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(context),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs(context)),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews(context)),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(
+        export: () => _exportPdf(context), child: content);
+  }
+
+  /// Exports Vespers exactly as currently displayed (Our Father text
+  /// included) to a PDF, then opens the OS share sheet — see
+  /// buildVespersOfficeContent for what's covered.
+  Future<void> _exportPdf(BuildContext context) async {
+    final ourFatherContent =
+        context.read<LiturgyState>().displayedOurFather.content;
+    final fonts = await PdfFonts.load();
+    final content = buildVespersOfficeContent(
+      definition: vespersDefinition,
+      data: vespersData,
+      calendar: calendar,
+      ourFatherContent: ourFatherContent,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, 'vepres.pdf');
   }
 
   Widget _buildScrollView(BuildContext context) {
