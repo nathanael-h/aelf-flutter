@@ -4,6 +4,7 @@ import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/states/localSolemnitiesState.dart';
 import 'package:aelf_flutter/states/pageState.dart';
+import 'package:aelf_flutter/states/pdfExportState.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/selectedCelebrationState.dart';
 import 'package:aelf_flutter/states/biblePositionState.dart';
@@ -86,6 +87,7 @@ class MyApp extends StatelessWidget {
         // Created at the first score that carries a MIDI; sets the audio up
         // at the first tone only.
         ChangeNotifierProvider<TonePlayer>(create: (_) => TonePlayer()),
+        ChangeNotifierProvider<PdfExportState>(create: (_) => PdfExportState()),
       ],
       child: ChangeNotifierProvider(
         create: (_) => ThemeNotifier(),
