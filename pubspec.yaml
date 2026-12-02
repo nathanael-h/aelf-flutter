@@ -151,6 +151,14 @@ flutter:
         - asset: assets/fonts/LibertinusSerif-BoldItalic.otf
           weight: 700
           style: italic
+    # Same typeface/license as LibertinusSerif above, as real TrueType
+    # (glyf) outlines instead of OpenType/CFF — used only for PDF export
+    # (see lib/pdf/pdf_fonts.dart), never through this Flutter font family.
+    - family: LibertinusSerifTtf
+      fonts:
+        - asset: assets/fonts/LibertinusSerif-Regular.ttf
+        - asset: assets/fonts/LibertinusSerif-Italic.ttf
+          style: italic
     - family: RobotoLiturgy
       fonts:
         - asset: assets/fonts/RobotoLiturgy-Regular.ttf

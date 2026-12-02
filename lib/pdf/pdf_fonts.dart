@@ -16,15 +16,19 @@ class PdfFonts {
   });
 
   static Future<PdfFonts> load() async {
-    // LibertinusSerif ships as OpenType/CFF ("OTTO"), which package:pdf's
-    // TrueType parser can't read — it silently falls back to Helvetica for
-    // glyphs it fails to resolve, which then throws on anything outside
-    // Latin1 (e.g. the curly apostrophe YamlTextParser's typography uses).
-    // RobotoLiturgy is a real TrueType (glyf) font, like LiturgicalSymbols.
+    // The app's LibertinusSerif-*.otf ship as OpenType/CFF ("OTTO"), which
+    // package:pdf's TrueType parser can't read — it silently falls back to
+    // Helvetica for glyphs it fails to resolve, which then throws on anything
+    // outside Latin1 (e.g. the curly apostrophe YamlTextParser's typography
+    // uses). LibertinusSerif-*.ttf are the same typeface (Libertinus 7.051,
+    // OFL), but built as real TrueType (glyf) outlines — see
+    // LibertinusSerif-OFL.txt — bundled here only for PDF export; the app's
+    // on-screen rendering keeps using the .otf ones under the "LibertinusSerif"
+    // font family, which Flutter's own (Skia) renderer reads just fine.
     final regularData =
-        await rootBundle.load('assets/fonts/RobotoLiturgy-Regular.ttf');
+        await rootBundle.load('assets/fonts/LibertinusSerif-Regular.ttf');
     final italicData =
-        await rootBundle.load('assets/fonts/RobotoLiturgy-Italic.ttf');
+        await rootBundle.load('assets/fonts/LibertinusSerif-Italic.ttf');
     final symbolsData =
         await rootBundle.load('assets/fonts/LiturgicalSymbols-Regular.ttf');
     return PdfFonts(
