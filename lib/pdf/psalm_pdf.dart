@@ -28,7 +28,7 @@ List<pw.Widget> psalmPdfWidgets(
       for (var l = 0; l < verse.lines.length; l++) {
         final isFirstLine = l == 0;
         final leading = isFirstLine && verse.number != null
-            ? _verseNumber(verse.number!, fontSize, symColor)
+            ? _verseNumber(verse.number!, fontSize, symColor, fonts.regular)
             : pw.SizedBox(width: fontSize + 10);
         lineWidgets.add(pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -56,14 +56,15 @@ List<pw.Widget> psalmPdfWidgets(
   return widgets;
 }
 
-pw.Widget _verseNumber(String id, double fontSize, PdfColor color) {
+pw.Widget _verseNumber(
+    String id, double fontSize, PdfColor color, pw.Font font) {
   return pw.Container(
     width: fontSize + 10,
     alignment: pw.Alignment.topRight,
     padding: const pw.EdgeInsets.only(right: 5),
     child: pw.Text(
       id,
-      style: pw.TextStyle(fontSize: fontSize * 0.625, color: color),
+      style: pw.TextStyle(font: font, fontSize: fontSize * 0.625, color: color),
     ),
   );
 }

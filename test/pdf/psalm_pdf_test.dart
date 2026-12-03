@@ -41,4 +41,18 @@ void main() {
     final widgets = psalmPdfWidgets(PsalmParser.parseContent(''), fonts);
     expect(widgets, isEmpty);
   });
+
+  test('a verse number uses the app\'s own font, not package:pdf\'s default',
+      () {
+    final paragraphs = PsalmParser.parseContent(content);
+    final widgets = psalmPdfWidgets(paragraphs, fonts);
+
+    final column = (widgets.first as pw.Padding).child as pw.Column;
+    final firstRow = column.children.first as pw.Row;
+    final leading = firstRow.children.first as pw.Container;
+    final verseNumberText = leading.child as pw.Text;
+    final style = (verseNumberText.text as pw.TextSpan).style;
+
+    expect(style?.font, same(fonts.regular));
+  });
 }
