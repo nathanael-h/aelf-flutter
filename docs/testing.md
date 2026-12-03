@@ -150,6 +150,23 @@ The load-bearing ones:
   `_ReadingsViewState`, with no non-invasive way to read it from the export
   code. Fixing it would mean the same kind of lift the hymn choice just got.
 
+  `pdf_page_break_test.dart` checks `pdfKeepBlockTogether`
+  (`pdf_page_break.dart`): a semantic block (a psalm entry, a hymn section,
+  the reading+responsory pair, the oration+blessing pair, the evangelic
+  canticle, an antiphon frame) moves whole to a fresh page rather than
+  being cut by a page break, but only up to half a page long — a longer
+  block is left to split like any other `pw.Column` (`Flex.canSpan` is
+  true for a vertical direction, which is already what lets a long psalm
+  or reading flow across pages at all). The decision is made once, from a
+  real measurement (`pw.Widget.measure` against a throwaway, never-saved
+  page) rather than re-derived from the block's own mutable layout `box`
+  on every read — an earlier version did the latter and crashed
+  `pw.MultiPage`'s post-processing pass on a null-checked context, since
+  `canSpan` is read more than once over a spanning block's lifetime and
+  `box` can hold a much shorter "remaining tail" value by the second read.
+  One test forces a real page break (filler, then a short block) and
+  checks the whole document still saves.
+
 ### Region, location and office coherence
 
 The riskiest coupling between the online and offline liturgies is the region

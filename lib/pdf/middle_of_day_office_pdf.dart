@@ -2,10 +2,8 @@ import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
-import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
     show officeAdditionalInfo;
 
@@ -45,7 +43,7 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
 
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _MiddleOfDayOfficeViewState's own _selectedHymnIndex).
-  widgets.addAll(pdfHymnSection(hymns, selectedHymnIndex, fonts));
+  widgets.add(pdfHymnSection(hymns, selectedHymnIndex, fonts));
 
   // Psalmody
   widgets.addAll(pdfPsalmodySection(psalmody, fonts));
@@ -53,20 +51,13 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
   // Capitule: short reading, responsory, oration (the hour's own takes
   // precedence over the shared one — see offline_liturgy_middle_of_day_view's
   // _CapituleTab), blessing.
-  widgets.addAll(pdfReadingAndResponsorySection(
+  widgets.add(pdfReadingAndResponsorySection(
       hourOffice?.reading, hourOffice?.responsory, fonts,
       responsoryFallback: liturgyLabels['no-responsory']));
-  widgets.add(pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts));
-  widgets.addAll(pdfOrations(
+  widgets.add(pdfOrationAndBlessingSection(
       hourOffice?.oration != null ? [hourOffice!.oration!] : sharedOration,
+      'shortBlessing',
       fonts));
-  widgets
-      .add(pdfSectionTitle(liturgyLabels['blessing'] ?? 'Bénédiction', fonts));
-  widgets.addAll(yamlTextPdfWidgets(
-      YamlTextParser.parseText(
-          liturgyLabels['shortBlessing'] ?? 'shortBlessing'),
-      fonts,
-      useSymbolColumn: true));
 
   return widgets;
 }

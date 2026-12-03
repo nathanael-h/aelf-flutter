@@ -95,19 +95,19 @@ List<pw.Widget> buildMorningOfficeContent({
 
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _MorningOfficeDisplayState's own _selectedHymnIndex).
-  widgets.addAll(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
+  widgets.add(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
 
   // Psalmody
   widgets.addAll(pdfPsalmodySection(data.psalmody, fonts,
       showSubtitle: true, showBiblicalReference: true));
 
   // Short reading + responsory
-  widgets.addAll(pdfReadingAndResponsorySection(
+  widgets.add(pdfReadingAndResponsorySection(
       data.reading, data.responsory, fonts,
       responsoryFallback: liturgyLabels['no-responsory']));
 
   // Evangelic canticle (Benedictus)
-  widgets.addAll(pdfEvangelicCanticleSection(data.evangelicCanticle,
+  widgets.add(pdfEvangelicCanticleSection(data.evangelicCanticle,
       canticleLanguage, data.evangelicAntiphon ?? const {}, fonts,
       svgData: data.canticleSvgData));
 
@@ -126,7 +126,7 @@ List<pw.Widget> buildMorningOfficeContent({
       useSymbolColumn: true));
 
   // Concluding prayer + blessing
-  widgets.addAll(
+  widgets.add(
       pdfOrationAndBlessingSection(data.oration, 'officeBenediction', fonts));
 
   return widgets;

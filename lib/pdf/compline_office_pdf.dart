@@ -67,7 +67,7 @@ List<pw.Widget> buildComplineOfficeContent({
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _ComplineViewState's own _selectedHymnIndex). The closing Marian
   // hymn below shares the same selector widget with its own index.
-  widgets.addAll(pdfHymnSection(data.hymns, selectedHymnIndex, fonts));
+  widgets.add(pdfHymnSection(data.hymns, selectedHymnIndex, fonts));
 
   // Psalmody — every entry, unfiltered (unlike Lauds/Vespers, Compline never
   // offers more than its own hour's psalms, see offline_liturgy_compline_view).
@@ -76,24 +76,23 @@ List<pw.Widget> buildComplineOfficeContent({
 
   // Short reading + responsory — Compline shows nothing (not a "no
   // responsory" label) when there's none, unlike every other hour.
-  widgets.addAll(
+  widgets.add(
       pdfReadingAndResponsorySection(data.reading, data.responsory, fonts));
 
   // Evangelic canticle (Nunc dimittis) — no chant-tone score, unlike
   // Lauds/Vespers: Compline has no canticleSvgData to pass.
-  widgets.addAll(pdfEvangelicCanticleSection(data.evangelicCanticle,
+  widgets.add(pdfEvangelicCanticleSection(data.evangelicCanticle,
       canticleLanguage, data.evangelicAntiphon ?? const {}, fonts,
       fallbackTitle: liturgyLabels['simeon_canticle']));
 
   // Concluding prayer + blessing
-  widgets.addAll(pdfOrationAndBlessingSection(
+  widgets.add(pdfOrationAndBlessingSection(
       data.oration, 'complineConclusion', fonts,
       blessingFallback: ''));
 
   // Closing Marian hymn/antiphon — the one chosen on screen (see the hymn
   // section above: same selector widget, its own index).
-  widgets.addAll(pdfHymnSection(
-      data.marialHymnRef, selectedMarialHymnIndex, fonts,
+  widgets.add(pdfHymnSection(data.marialHymnRef, selectedMarialHymnIndex, fonts,
       sectionTitle: liturgyLabels['marial_hymns'] ?? 'Hymne à Marie',
       noHymnLabel: liturgyLabels['no-marial-hymn'] ?? "Pas d'hymne à Marie"));
 

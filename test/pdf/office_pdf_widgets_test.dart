@@ -50,11 +50,16 @@ void main() {
   });
 
   group('pdfAntiphonFrame', () {
+    // pdfAntiphonFrame wraps its Column in pdfKeepBlockTogether (see its own
+    // tests in pdf_page_break_test.dart) — unwrap that first.
+    pw.Column columnOf(List<pw.Widget> children) =>
+        (pdfAntiphonFrame(children) as pw.Inseparable).child as pw.Column;
+
     test(
         'frames with a separator above and below, not a bordered box '
         '(AntiphonFrame has no box on screen — see antiphon_frame.dart), '
         'with extra room left below the closing one', () async {
-      final framed = pdfAntiphonFrame([pw.Text('Texte.')]) as pw.Column;
+      final framed = columnOf([pw.Text('Texte.')]);
       expect(framed.children, hasLength(6));
       // A separator (Center > Row of hairlines + diamond), not a Container
       // with a BoxDecoration border.
@@ -73,8 +78,7 @@ void main() {
         'instance twice (package:pdf widgets carry their own mutable '
         'layout box — reusing one twice makes both paint at whichever '
         'position was laid out last, so only one line would ever show)', () {
-      final separator =
-          (pdfAntiphonFrame(const []) as pw.Column).children[0] as pw.Center;
+      final separator = columnOf(const []).children[0] as pw.Center;
       final row = separator.child as pw.Row;
       expect(row.children, hasLength(5));
       expect(row.children[0], isNot(same(row.children[4])));

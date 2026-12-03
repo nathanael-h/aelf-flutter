@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:aelf_flutter/parsers/psalm_parser.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/pdf/pdf_page_break.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
 import 'package:aelf_flutter/pdf/psalm_tone_pdf.dart';
@@ -208,11 +209,12 @@ pw.Widget _pdfAntiphonSeparator() {
 /// One or several antiphons/chorus lines framed by an [_pdfAntiphonSeparator]
 /// above and below — the PDF counterpart of AntiphonFrame. A bit more room
 /// is left below the closing separator than above the opening one, so the
-/// block doesn't crowd whatever follows.
+/// block doesn't crowd whatever follows. Kept on one page unless it's
+/// itself more than half a page long (see pdfKeepBlockTogether).
 pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
   const gap = 4.0;
   const bottomGap = 10.0;
-  return pw.Column(
+  return pdfKeepBlockTogether(pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
     children: [
       _pdfAntiphonSeparator(),
@@ -223,7 +225,7 @@ pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
       _pdfAntiphonSeparator(),
       pw.SizedBox(height: bottomGap),
     ],
-  );
+  ));
 }
 
 /// The A/ marker preceding an antiphon, with its index (if any) as a
@@ -441,7 +443,10 @@ List<pw.Widget> pdfIntroductionSection(String? liturgicalTime, PdfFonts fonts) {
 /// controlled — see [selectedHymnEntry]): a section title, then its content
 /// or the "no hymn" fallback. [sectionTitle]/[noHymnLabel] default to the
 /// generic hymn wording; Compline's closing Marial hymn passes its own.
-List<pw.Widget> pdfHymnSection(
+/// Kept on one page unless it's itself more than half a page long (see
+/// pdfKeepBlockTogether) — the title alone shouldn't be stranded at a
+/// page's bottom with the hymn's own text starting on the next one.
+pw.Widget pdfHymnSection(
   List<HymnEntry>? hymns,
   int selectedIndex,
   PdfFonts fonts, {
@@ -449,22 +454,28 @@ List<pw.Widget> pdfHymnSection(
   String? noHymnLabel,
 }) {
   final content = selectedHymnEntry(hymns, selectedIndex)?.hymnData?.content;
-  return [
-    pdfSectionTitle(sectionTitle ?? liturgyLabels['hymns'] ?? 'Hymnes', fonts),
-    if (content != null)
-      ...yamlTextPdfWidgets(YamlTextParser.parseText(content), fonts,
-          useSymbolColumn: true)
-    else
-      pdfItalicNote(
-          noHymnLabel ?? liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts),
-  ];
+  return pdfKeepBlockTogether(pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pdfSectionTitle(
+          sectionTitle ?? liturgyLabels['hymns'] ?? 'Hymnes', fonts),
+      if (content != null)
+        ...yamlTextPdfWidgets(YamlTextParser.parseText(content), fonts,
+            useSymbolColumn: true)
+      else
+        pdfItalicNote(
+            noHymnLabel ?? liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts),
+    ],
+  ));
 }
 
 /// The short reading and its responsory — the "Parole de Dieu"/Répons pair
 /// shared by every hour and Compline. [responsoryFallback] is shown when
 /// there's no responsory text; Compline, unlike the others, shows nothing
-/// rather than a "no responsory" label (see compline_office_pdf.dart).
-List<pw.Widget> pdfReadingAndResponsorySection(
+/// rather than a "no responsory" label (see compline_office_pdf.dart). Kept
+/// on one page unless it's itself more than half a page long (see
+/// pdfKeepBlockTogether).
+pw.Widget pdfReadingAndResponsorySection(
   Reading? reading,
   String? responsory,
   PdfFonts fonts, {
@@ -484,30 +495,36 @@ List<pw.Widget> pdfReadingAndResponsorySection(
   widgets.addAll(yamlTextPdfWidgets(
       YamlTextParser.parseText(responsory ?? responsoryFallback ?? ''), fonts,
       useSymbolColumn: true));
-  return widgets;
+  return pdfKeepBlockTogether(pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start, children: widgets));
 }
 
 /// The office's final oration, then its blessing text (looked up by
 /// [blessingContentKey], e.g. 'officeBenediction'/'shortBlessing'/
 /// 'complineConclusion') — shared by every hour. [blessingFallback]
 /// defaults to [blessingContentKey] itself, like every caller but Compline,
-/// which falls back to nothing (see compline_office_pdf.dart).
-List<pw.Widget> pdfOrationAndBlessingSection(
+/// which falls back to nothing (see compline_office_pdf.dart). Kept on one
+/// page unless it's itself more than half a page long (see
+/// pdfKeepBlockTogether).
+pw.Widget pdfOrationAndBlessingSection(
   List<String>? orations,
   String blessingContentKey,
   PdfFonts fonts, {
   String? blessingFallback,
 }) {
-  return [
-    pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts),
-    ...pdfOrations(orations, fonts),
-    pdfSectionTitle(liturgyLabels['blessing'] ?? 'Bénédiction', fonts),
-    ...yamlTextPdfWidgets(
-        YamlTextParser.parseText(liturgyLabels[blessingContentKey] ??
-            (blessingFallback ?? blessingContentKey)),
-        fonts,
-        useSymbolColumn: true),
-  ];
+  return pdfKeepBlockTogether(pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts),
+      ...pdfOrations(orations, fonts),
+      pdfSectionTitle(liturgyLabels['blessing'] ?? 'Bénédiction', fonts),
+      ...yamlTextPdfWidgets(
+          YamlTextParser.parseText(liturgyLabels[blessingContentKey] ??
+              (blessingFallback ?? blessingContentKey)),
+          fonts,
+          useSymbolColumn: true),
+    ],
+  ));
 }
 
 /// The evangelic canticle (Benedictus/Magnificat/Nunc dimittis): title,
@@ -516,8 +533,9 @@ List<pw.Widget> pdfOrationAndBlessingSection(
 /// compline_office_pdf.dart) and its text in [canticleLanguage].
 /// [fallbackTitle] is used only while there's no canticle to pick a title
 /// from; Compline passes its own ('Cantique de Siméon'), the others the
-/// generic 'Cantique'.
-List<pw.Widget> pdfEvangelicCanticleSection(
+/// generic 'Cantique'. Kept on one page unless it's itself more than half
+/// a page long (see pdfKeepBlockTogether).
+pw.Widget pdfEvangelicCanticleSection(
   Psalm? rawCanticle,
   CanticleLanguage canticleLanguage,
   Map<String, List<String>> antiphons,
@@ -534,22 +552,23 @@ List<pw.Widget> pdfEvangelicCanticleSection(
   if (canticle == null) {
     widgets.add(pdfItalicNote(
         liturgyLabels['no-canticle'] ?? 'Pas de cantique', fonts));
-    return widgets;
-  }
-  if ((canticle.biblicalReference ?? '').isNotEmpty) {
-    widgets.add(pdfBiblicalReference(canticle.biblicalReference!, fonts));
-  }
-  widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
-  if (svgData != null) widgets.addAll(pdfPsalmTones(svgData, fonts));
-  if (canticle.content.isNotEmpty) {
-    widgets.addAll(
-        psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));
-  }
-  if (antiphons.isNotEmpty) {
-    widgets.add(pw.SizedBox(height: 10));
+  } else {
+    if ((canticle.biblicalReference ?? '').isNotEmpty) {
+      widgets.add(pdfBiblicalReference(canticle.biblicalReference!, fonts));
+    }
     widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
+    if (svgData != null) widgets.addAll(pdfPsalmTones(svgData, fonts));
+    if (canticle.content.isNotEmpty) {
+      widgets.addAll(
+          psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));
+    }
+    if (antiphons.isNotEmpty) {
+      widgets.add(pw.SizedBox(height: 10));
+      widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
+    }
   }
-  return widgets;
+  return pdfKeepBlockTogether(pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start, children: widgets));
 }
 
 /// The psalmody: a title, then each psalm with its own title, optional
@@ -558,6 +577,9 @@ List<pw.Widget> pdfEvangelicCanticleSection(
 /// every office's own psalmody loop. [closingVerseAfterIndex]/[closingVerse]
 /// is the Office of Readings' own closing verse, attached after the 3rd
 /// psalm among the ones actually rendered (see readings_office_pdf.dart).
+/// Each psalm is kept on one page unless it's itself more than half a page
+/// long (see pdfKeepBlockTogether) — the "Psalmodie" title above them all
+/// is not part of any one psalm's own block.
 List<pw.Widget> pdfPsalmodySection(
   List<PsalmEntry>? psalmody,
   PdfFonts fonts, {
@@ -577,34 +599,38 @@ List<pw.Widget> pdfPsalmodySection(
     final entry = entries[i];
     final psalm = entry.psalmData;
     final antiphons = entry.antiphon ?? const <String>[];
-    widgets.add(
-        pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm ?? ''), fonts));
+    final entryWidgets = <pw.Widget>[
+      pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm ?? ''), fonts),
+    ];
     if (showSubtitle && (psalm?.subtitle ?? '').isNotEmpty) {
-      widgets.add(pw.Text(psalm!.subtitle!,
+      entryWidgets.add(pw.Text(psalm!.subtitle!,
           style:
               pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize - 1)));
     }
     if (showBiblicalReference && (psalm?.biblicalReference ?? '').isNotEmpty) {
-      widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
+      entryWidgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
     }
-    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
-    widgets.addAll(pdfPsalmTones(entry.svgData, fonts));
+    entryWidgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+    entryWidgets.addAll(pdfPsalmTones(entry.svgData, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
-      widgets.addAll(
+      entryWidgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
     }
     if (antiphons.isNotEmpty) {
-      widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+      entryWidgets.add(pw.SizedBox(height: 10));
+      entryWidgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
     }
     if (closingVerseAfterIndex != null &&
         i == closingVerseAfterIndex &&
         (closingVerse ?? '').isNotEmpty) {
-      widgets.add(pw.SizedBox(height: 8));
-      widgets.addAll(yamlTextPdfWidgets(
+      entryWidgets.add(pw.SizedBox(height: 8));
+      entryWidgets.addAll(yamlTextPdfWidgets(
           YamlTextParser.parseText(closingVerse!), fonts,
           useSymbolColumn: true));
     }
+    widgets.add(pdfKeepBlockTogether(pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: entryWidgets)));
   }
   return widgets;
 }
