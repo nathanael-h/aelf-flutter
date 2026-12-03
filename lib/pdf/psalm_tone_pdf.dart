@@ -9,18 +9,23 @@ import 'package:aelf_flutter/utils/svg_preprocessor.dart';
 /// arm's length rather than zoomed like the screen.
 const double _svgScale = 0.825;
 
+final RegExp _widthAttr = RegExp(r'<svg[^>]*\swidth="([0-9.]+)"');
+final RegExp _heightAttr = RegExp(r'<svg[^>]*\sheight="([0-9.]+)"');
+final RegExp _viewBoxWidth = RegExp(r'viewBox="[0-9.]+ [0-9.]+ ([0-9.]+)');
+final RegExp _viewBoxHeight =
+    RegExp(r'viewBox="[0-9.]+ [0-9.]+ [0-9.]+ ([0-9.]+)');
+
 double? _naturalWidth(String svg) {
-  final widthMatch = RegExp(r'<svg[^>]*\swidth="([0-9.]+)"').firstMatch(svg);
+  final widthMatch = _widthAttr.firstMatch(svg);
   if (widthMatch != null) return double.tryParse(widthMatch.group(1)!);
-  final vbMatch = RegExp(r'viewBox="[0-9.]+ [0-9.]+ ([0-9.]+)').firstMatch(svg);
+  final vbMatch = _viewBoxWidth.firstMatch(svg);
   return vbMatch != null ? double.tryParse(vbMatch.group(1)!) : null;
 }
 
 double? _naturalHeight(String svg) {
-  final heightMatch = RegExp(r'<svg[^>]*\sheight="([0-9.]+)"').firstMatch(svg);
+  final heightMatch = _heightAttr.firstMatch(svg);
   if (heightMatch != null) return double.tryParse(heightMatch.group(1)!);
-  final vbMatch =
-      RegExp(r'viewBox="[0-9.]+ [0-9.]+ [0-9.]+ ([0-9.]+)').firstMatch(svg);
+  final vbMatch = _viewBoxHeight.firstMatch(svg);
   return vbMatch != null ? double.tryParse(vbMatch.group(1)!) : null;
 }
 
