@@ -150,4 +150,32 @@ void main() {
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
   });
+
+  test(
+      'a multi-part solemn blessing exports every entry, not just the first '
+      '(_CommunionTab renders them all in sequence, no choice involved)', () {
+    List<HymnEntry> blessingList(int count) => [
+          for (var i = 0; i < count; i++)
+            HymnEntry(code: 'blessing_$i')
+              ..hymnData = Hymns(
+                  title: 'Bénédiction $i',
+                  content: 'Partie $i de la bénédiction.'),
+        ];
+    List<pw.Widget> contentWith(int blessingCount) => buildMassOfficeContent(
+          definition: definition(),
+          data: Mass(
+            readingParts: mass().readingParts,
+            solemnBlessingList: blessingList(blessingCount),
+          ),
+          calendar: Calendar(),
+          date: date,
+          displayedParts: mass().readingParts!,
+          shortFormParts: const {},
+          fonts: fonts,
+        );
+
+    final withOne = contentWith(1);
+    final withThree = contentWith(3);
+    expect(withThree.length, greaterThan(withOne.length));
+  });
 }

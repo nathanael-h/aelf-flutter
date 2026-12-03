@@ -109,14 +109,19 @@ List<pw.Widget> buildMassOfficeContent({
     widgets.addAll(pdfOrations(data.prayerOnThePeople, fonts,
         textAlign: pw.TextAlign.left));
   }
+  // Every entry in sequence, as _CommunionTab renders them on screen — a
+  // multi-part blessing (versicle/response lines), not alternatives, so no
+  // "ou" separator between them.
   final blessings = data.solemnBlessingList ?? const <HymnEntry>[];
-  final blessingContent =
-      blessings.map((e) => e.hymnData?.content).whereType<String>().firstOrNull;
-  if (blessingContent != null) {
+  final blessingContents =
+      blessings.map((e) => e.hymnData?.content).whereType<String>().toList();
+  if (blessingContents.isNotEmpty) {
     widgets.add(pdfSectionTitle('Bénédiction solennelle', fonts));
-    widgets.addAll(yamlTextPdfWidgets(
-        YamlTextParser.parseText(blessingContent), fonts,
-        useSymbolColumn: true));
+    for (final content in blessingContents) {
+      widgets.addAll(yamlTextPdfWidgets(
+          YamlTextParser.parseText(content), fonts,
+          useSymbolColumn: true));
+    }
   }
 
   return widgets;
