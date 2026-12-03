@@ -74,6 +74,7 @@ void main() {
       hourOffice: hourOffice(),
       psalmody: psalmody(),
       sharedOration: const ['Oraison commune du milieu du jour.'],
+      selectedHymnIndex: 0,
       calendar: Calendar(),
       date: date,
       fonts: fonts,
@@ -96,6 +97,7 @@ void main() {
       ),
       psalmody: psalmody(),
       sharedOration: const ['Oraison commune du milieu du jour.'],
+      selectedHymnIndex: 0,
       calendar: Calendar(),
       date: date,
       fonts: fonts,
@@ -114,6 +116,7 @@ void main() {
       hourOffice: null,
       psalmody: psalmody(),
       sharedOration: null,
+      selectedHymnIndex: 0,
       calendar: Calendar(),
       date: date,
       fonts: fonts,
@@ -136,6 +139,7 @@ void main() {
       hourOffice: hourOffice(),
       psalmody: entries,
       sharedOration: const ['Oraison commune du milieu du jour.'],
+      selectedHymnIndex: 0,
       calendar: Calendar(),
       date: date,
       fonts: fonts,
@@ -145,5 +149,31 @@ void main() {
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test('every hymn offered renders when selectedHymnIndex picks it', () {
+    final twoHymns = [
+      ...hymns(),
+      HymnEntry(code: 'second_hymn')
+        ..hymnData = const Hymns(title: 'Autre hymne', content: 'Ô Trinité.'),
+    ];
+
+    for (var i = 0; i < twoHymns.length; i++) {
+      final content = buildMiddleOfDayOfficeContent(
+        definition: definition(),
+        hymns: twoHymns,
+        hourOffice: hourOffice(),
+        psalmody: psalmody(),
+        sharedOration: const ['Oraison commune du milieu du jour.'],
+        selectedHymnIndex: i,
+        calendar: Calendar(),
+        date: date,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: 'hymn $i');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: 'hymn $i');
+    }
   });
 }

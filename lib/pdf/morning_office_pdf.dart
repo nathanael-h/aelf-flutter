@@ -21,19 +21,21 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// displayed — every section in the same order as its scroll view (see
 /// MorningOfficeDisplay._buildScrollView) — into one PDF content list.
 ///
-/// [selectedInvitatoryPsalmIndex] is the invitatory psalm variant currently
-/// chosen on screen; [ourFatherContent] is the Our Father text and
-/// [canticleLanguage] the Benedictus' language, both currently selected in
-/// the app's settings (LiturgyState), since the office data itself doesn't
-/// carry them. The psalm-tone chant notation (SVG), when the psalmTones
-/// setting loaded it, is reproduced via pdfPsalmTones — same place as
-/// PsalmToneWidget on screen.
+/// [selectedInvitatoryPsalmIndex] is the invitatory psalm variant and
+/// [selectedHymnIndex] the hymn, both currently chosen on screen (see
+/// _MorningOfficeDisplayState); [ourFatherContent] is the Our Father text
+/// and [canticleLanguage] the Benedictus' language, both currently selected
+/// in the app's settings (LiturgyState), since the office data itself
+/// doesn't carry them. The psalm-tone chant notation (SVG), when the
+/// psalmTones setting loaded it, is reproduced via pdfPsalmTones — same
+/// place as PsalmToneWidget on screen.
 List<pw.Widget> buildMorningOfficeContent({
   required CelebrationContext definition,
   required Morning data,
   required Calendar calendar,
   required DateTime date,
   required int selectedInvitatoryPsalmIndex,
+  required int selectedHymnIndex,
   required String ourFatherContent,
   required CanticleLanguage canticleLanguage,
   required PdfFonts fonts,
@@ -95,14 +97,10 @@ List<pw.Widget> buildMorningOfficeContent({
     }
   }
 
-  // Hymn — the first proposed one, as selected by default on screen. The
-  // live choice among several (HymnSelectorWithTitle's own
-  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
-  // without lifting that State up — same category of gap as the Office of
-  // Readings' reading choice (see readings_office_pdf.dart's own doc).
-  // Deferred, not fixed here.
+  // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
+  // by _MorningOfficeDisplayState's own _selectedHymnIndex).
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
-  final hymn = (data.hymn ?? const <HymnEntry>[]).firstOrNull;
+  final hymn = selectedHymnEntry(data.hymn, selectedHymnIndex);
   final hymnContent = hymn?.hymnData?.content;
   if (hymnContent != null) {
     widgets.addAll(yamlTextPdfWidgets(

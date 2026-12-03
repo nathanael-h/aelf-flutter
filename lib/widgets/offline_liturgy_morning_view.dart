@@ -129,6 +129,7 @@ class MorningOfficeDisplay extends StatefulWidget {
 
 class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
   int _selectedInvitatoryPsalmIndex = 0;
+  int _selectedHymnIndex = 0;
   PdfExportState? _pdfExportState;
 
   @override
@@ -159,6 +160,11 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
         (widget.morningData.invitatory?.psalms ?? []).map((e) => e.toString());
     if (!listEquals(oldKeys.toList(), newKeys.toList())) {
       _selectedInvitatoryPsalmIndex = 0;
+    }
+    final oldHymnCodes = (oldWidget.morningData.hymn ?? []).map((e) => e.code);
+    final newHymnCodes = (widget.morningData.hymn ?? []).map((e) => e.code);
+    if (!listEquals(oldHymnCodes.toList(), newHymnCodes.toList())) {
+      _selectedHymnIndex = 0;
     }
   }
 
@@ -221,9 +227,10 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
   }
 
   /// Exports the office exactly as currently displayed (invitatory psalm
-  /// choice and Our Father text included) to a PDF, then opens the OS share
-  /// sheet — see buildMorningOfficeContent for what's covered. Registered
-  /// with PdfExportState so the app bar's "Partager" button can trigger it.
+  /// and hymn choice, and Our Father text, included) to a PDF, then opens
+  /// the OS share sheet — see buildMorningOfficeContent for what's covered.
+  /// Registered with PdfExportState so the app bar's "Partager" button can
+  /// trigger it.
   Future<void> _exportPdf() async {
     final liturgyState = context.read<LiturgyState>();
     final ourFatherContent = liturgyState.displayedOurFather.content;
@@ -241,6 +248,7 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
       calendar: calendar,
       date: date,
       selectedInvitatoryPsalmIndex: selectedIndex,
+      selectedHymnIndex: _selectedHymnIndex,
       ourFatherContent: ourFatherContent,
       canticleLanguage: canticleLanguage,
       fonts: fonts,
@@ -395,6 +403,8 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
               SliverToBoxAdapter(
                 child: HymnsTabWidget(
                   hymns: morningData.hymn ?? [],
+                  selectedIndex: _selectedHymnIndex,
+                  onSelected: (i) => setState(() => _selectedHymnIndex = i),
                   emptyMessage: liturgyLabels['no-hymn']!,
                   shrinkWrap: true,
                 ),
@@ -593,6 +603,8 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
     views.add(
       HymnsTabWidget(
         hymns: widget.morningData.hymn ?? [],
+        selectedIndex: _selectedHymnIndex,
+        onSelected: (i) => setState(() => _selectedHymnIndex = i),
         emptyMessage: liturgyLabels['no-hymn']!,
       ),
     );

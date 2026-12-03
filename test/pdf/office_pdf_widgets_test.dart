@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:offline_liturgy/classes/hymns_class.dart';
+import 'package:offline_liturgy/classes/office_elements_class.dart';
 import 'package:offline_liturgy/classes/psalms_class.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -121,6 +123,31 @@ void main() {
           same(noVariants));
       expect(displayCanticleFor(noVariants, CanticleLanguage.greek),
           same(noVariants));
+    });
+  });
+
+  group('selectedHymnEntry', () {
+    final first = HymnEntry(code: 'first')
+      ..hymnData = const Hymns(title: 'Première hymne', content: 'Texte 1.');
+    final second = HymnEntry(code: 'second')
+      ..hymnData = const Hymns(title: 'Seconde hymne', content: 'Texte 2.');
+
+    test('no hymns returns null', () {
+      expect(selectedHymnEntry(null, 0), isNull);
+      expect(selectedHymnEntry(const [], 0), isNull);
+    });
+
+    test('picks the hymn at selectedIndex, the same as HymnSelectorWithTitle',
+        () {
+      expect(selectedHymnEntry([first, second], 0), same(first));
+      expect(selectedHymnEntry([first, second], 1), same(second));
+    });
+
+    test(
+        'an out-of-range index clamps, like HymnSelectorWithTitle and '
+        'ReadingChoiceSelector already do on screen', () {
+      expect(selectedHymnEntry([first, second], 5), same(second));
+      expect(selectedHymnEntry([first, second], -1), same(first));
     });
   });
 }

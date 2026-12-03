@@ -26,17 +26,16 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// memorial's own alongside the ferial one), the first proposed one is
 /// exported — the choice _BiblicalReadingTab/_PatristicReadingTab make on
 /// screen lives in their own State, with no non-invasive way to read it from
-/// here. The hymn below has the same gap, for the same reason
-/// (HymnSelectorWithTitle's own State) — see every office's own "Hymn"
-/// comment. Both are deferred, not fixed here. [teDeumLatin]
-/// (LiturgyState.teDeumLatin) is easy to honour instead, since it's already
-/// a shared, easily reachable setting.
+/// here. Deferred, not fixed here. [selectedHymnIndex] (the hymn currently
+/// chosen on screen — see _ReadingsViewState) and [teDeumLatin]
+/// (LiturgyState.teDeumLatin) don't have that problem and are both honoured.
 List<pw.Widget> buildReadingsOfficeContent({
   required CelebrationContext definition,
   required Readings data,
   required Calendar calendar,
   required DateTime date,
   required bool teDeumLatin,
+  required int selectedHymnIndex,
   required PdfFonts fonts,
 }) {
   final additionalInfo =
@@ -63,13 +62,10 @@ List<pw.Widget> buildReadingsOfficeContent({
       fonts,
       useSymbolColumn: true));
 
-  // Hymn — the first proposed one, as selected by default on screen. The
-  // live choice among several (HymnSelectorWithTitle's own
-  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
-  // without lifting that State up — same gap as the reading choice below.
-  // Deferred, not fixed here.
+  // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
+  // by _ReadingsViewState's own _selectedHymnIndex).
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
-  final hymn = (data.hymn ?? const <HymnEntry>[]).firstOrNull;
+  final hymn = selectedHymnEntry(data.hymn, selectedHymnIndex);
   final hymnContent = hymn?.hymnData?.content;
   if (hymnContent != null) {
     widgets.addAll(yamlTextPdfWidgets(

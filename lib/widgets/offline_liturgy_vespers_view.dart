@@ -50,6 +50,13 @@ class VespersView extends StatefulWidget {
 }
 
 class _VespersViewState extends BaseOfficeViewState<VespersView, Vespers> {
+  // The hymn chosen on screen (HymnSelectorWithTitle, now controlled from
+  // here rather than its own State) — read by VespersOfficeDisplay's
+  // _exportPdf the same way the celebration/common choice already is.
+  int _selectedHymnIndex = 0;
+
+  void _onHymnChanged(int index) => setState(() => _selectedHymnIndex = index);
+
   @override
   Map<String, CelebrationContext> get celebrationList => widget.vespersList;
 
@@ -100,6 +107,8 @@ class _VespersViewState extends BaseOfficeViewState<VespersView, Vespers> {
       onPrecedenceOverridden: onPrecedenceOverridden,
       calendar: widget.calendar,
       date: widget.date,
+      selectedHymnIndex: _selectedHymnIndex,
+      onHymnChanged: _onHymnChanged,
     );
   }
 }
@@ -119,6 +128,8 @@ class VespersOfficeDisplay extends StatelessWidget {
     required this.onPrecedenceOverridden,
     required this.calendar,
     required this.date,
+    required this.selectedHymnIndex,
+    required this.onHymnChanged,
   });
 
   final String celebrationKey;
@@ -132,6 +143,9 @@ class VespersOfficeDisplay extends StatelessWidget {
   final void Function(String key, int? precedence) onPrecedenceOverridden;
   final Calendar calendar;
   final DateTime date;
+  // The hymn chosen on screen — see _VespersViewState's own field.
+  final int selectedHymnIndex;
+  final ValueChanged<int> onHymnChanged;
 
   bool _hasMultipleCelebrations(BuildContext context) => hasCelebrationChoice(
       context.watch<FeatureFlagsState>().advancedModeEnabled, vespersList);
@@ -203,8 +217,8 @@ class VespersOfficeDisplay extends StatelessWidget {
         export: () => _exportPdf(context), child: content);
   }
 
-  /// Exports Vespers exactly as currently displayed (Our Father text
-  /// included) to a PDF, then opens the OS share sheet — see
+  /// Exports Vespers exactly as currently displayed (hymn choice and Our
+  /// Father text included) to a PDF, then opens the OS share sheet — see
   /// buildVespersOfficeContent for what's covered.
   Future<void> _exportPdf(BuildContext context) async {
     final liturgyState = context.read<LiturgyState>();
@@ -217,6 +231,7 @@ class VespersOfficeDisplay extends StatelessWidget {
       calendar: calendar,
       ourFatherContent: ourFatherContent,
       canticleLanguage: canticleLanguage,
+      selectedHymnIndex: selectedHymnIndex,
       fonts: fonts,
     );
     await shareOfficePdf(content, 'vepres.pdf');
@@ -264,6 +279,8 @@ class VespersOfficeDisplay extends StatelessWidget {
               SliverToBoxAdapter(
                 child: HymnsTabWidget(
                   hymns: vespersData.hymn ?? [],
+                  selectedIndex: selectedHymnIndex,
+                  onSelected: onHymnChanged,
                   emptyMessage: liturgyLabels['no-hymn']!,
                   shrinkWrap: true,
                 ),
@@ -442,6 +459,8 @@ class VespersOfficeDisplay extends StatelessWidget {
     views.add(
       HymnsTabWidget(
         hymns: vespersData.hymn ?? [],
+        selectedIndex: selectedHymnIndex,
+        onSelected: onHymnChanged,
         emptyMessage: liturgyLabels['no-hymn']!,
       ),
     );

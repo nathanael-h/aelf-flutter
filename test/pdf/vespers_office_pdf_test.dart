@@ -79,6 +79,7 @@ void main() {
       calendar: Calendar(),
       ourFatherContent: 'Notre Père, qui es aux cieux.',
       canticleLanguage: CanticleLanguage.french,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -102,6 +103,7 @@ void main() {
       calendar: Calendar(),
       ourFatherContent: 'Notre Père, qui es aux cieux.',
       canticleLanguage: CanticleLanguage.french,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -118,6 +120,7 @@ void main() {
         calendar: Calendar(),
         ourFatherContent: 'Notre Père, qui es aux cieux.',
         canticleLanguage: language,
+        selectedHymnIndex: 0,
         fonts: fonts,
       );
       expect(content, isNotEmpty, reason: '$language');
@@ -140,6 +143,7 @@ void main() {
       calendar: Calendar(),
       ourFatherContent: 'Notre Père, qui es aux cieux.',
       canticleLanguage: CanticleLanguage.french,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -147,5 +151,30 @@ void main() {
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test('every hymn offered renders when selectedHymnIndex picks it', () {
+    final data = vespers();
+    data.hymn = [
+      ...data.hymn!,
+      HymnEntry(code: 'second_hymn')
+        ..hymnData = const Hymns(title: 'Autre hymne', content: 'Ô Trinité.'),
+    ];
+
+    for (var i = 0; i < data.hymn!.length; i++) {
+      final content = buildVespersOfficeContent(
+        definition: definition(),
+        data: data,
+        calendar: Calendar(),
+        ourFatherContent: 'Notre Père, qui es aux cieux.',
+        canticleLanguage: CanticleLanguage.french,
+        selectedHymnIndex: i,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: 'hymn $i');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: 'hymn $i');
+    }
   });
 }

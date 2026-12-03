@@ -22,12 +22,16 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// offline_liturgy_compline_view.dart's _buildScrollView) — into one PDF
 /// content list. [canticleLanguage] (the Nunc dimittis' language) is
 /// currently selected in the app's settings (LiturgyState), since the
-/// office data itself doesn't carry it.
+/// office data itself doesn't carry it. [selectedHymnIndex] and
+/// [selectedMarialHymnIndex] are the hymn and closing Marial hymn currently
+/// chosen on screen (see _ComplineViewState).
 List<pw.Widget> buildComplineOfficeContent({
   required ComplineDefinition definition,
   required Compline data,
   required Calendar calendar,
   required CanticleLanguage canticleLanguage,
+  required int selectedHymnIndex,
+  required int selectedMarialHymnIndex,
   required PdfFonts fonts,
 }) {
   // An eve Compline's own date is already tomorrow's (see
@@ -75,15 +79,11 @@ List<pw.Widget> buildComplineOfficeContent({
         useSymbolColumn: true));
   }
 
-  // Hymn — the first proposed one, as selected by default on screen. The
-  // live choice among several (HymnSelectorWithTitle's own
-  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
-  // without lifting that State up — same category of gap as the Office of
-  // Readings' reading choice (see readings_office_pdf.dart's own doc).
-  // Deferred, not fixed here. The closing Marian hymn below shares the
-  // same selector and the same gap.
+  // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
+  // by _ComplineViewState's own _selectedHymnIndex). The closing Marian
+  // hymn below shares the same selector widget with its own index.
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
-  final hymn = (data.hymns ?? const <HymnEntry>[]).firstOrNull;
+  final hymn = selectedHymnEntry(data.hymns, selectedHymnIndex);
   final hymnContent = hymn?.hymnData?.content;
   if (hymnContent != null) {
     widgets.addAll(yamlTextPdfWidgets(
@@ -165,11 +165,12 @@ List<pw.Widget> buildComplineOfficeContent({
       fonts,
       useSymbolColumn: true));
 
-  // Closing Marian hymn/antiphon — the first proposed one (see the hymn
-  // section above: same selector, same deferred gap).
+  // Closing Marian hymn/antiphon — the one chosen on screen (see the hymn
+  // section above: same selector widget, its own index).
   widgets.add(
       pdfSectionTitle(liturgyLabels['marial_hymns'] ?? 'Hymne à Marie', fonts));
-  final marialHymn = (data.marialHymnRef ?? const <HymnEntry>[]).firstOrNull;
+  final marialHymn =
+      selectedHymnEntry(data.marialHymnRef, selectedMarialHymnIndex);
   final marialHymnContent = marialHymn?.hymnData?.content;
   if (marialHymnContent != null) {
     widgets.addAll(yamlTextPdfWidgets(

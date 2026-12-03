@@ -23,16 +23,18 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// content list. Structurally the same as Lauds minus the invitatory (see
 /// morning_office_pdf.dart) since both share the HourPrayer data shape,
 /// including the psalm-tone chant notation (SVG), reproduced via
-/// pdfPsalmTones when the psalmTones setting loaded it. [ourFatherContent]
-/// and [canticleLanguage] (the Magnificat's language) are both currently
-/// selected in the app's settings (LiturgyState), since the office data
-/// itself doesn't carry them.
+/// pdfPsalmTones when the psalmTones setting loaded it. [selectedHymnIndex]
+/// is the hymn currently chosen on screen (see _VespersViewState).
+/// [ourFatherContent] and [canticleLanguage] (the Magnificat's language) are
+/// both currently selected in the app's settings (LiturgyState), since the
+/// office data itself doesn't carry them.
 List<pw.Widget> buildVespersOfficeContent({
   required CelebrationContext definition,
   required Vespers data,
   required Calendar calendar,
   required String ourFatherContent,
   required CanticleLanguage canticleLanguage,
+  required int selectedHymnIndex,
   required PdfFonts fonts,
 }) {
   // First Vespers' own definition date is already tomorrow's (see
@@ -62,14 +64,10 @@ List<pw.Widget> buildVespersOfficeContent({
       fonts,
       useSymbolColumn: true));
 
-  // Hymn — the first proposed one, as selected by default on screen. The
-  // live choice among several (HymnSelectorWithTitle's own
-  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
-  // without lifting that State up — same category of gap as the Office of
-  // Readings' reading choice (see readings_office_pdf.dart's own doc).
-  // Deferred, not fixed here.
+  // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
+  // by _VespersViewState's own _selectedHymnIndex).
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
-  final hymn = (data.hymn ?? const <HymnEntry>[]).firstOrNull;
+  final hymn = selectedHymnEntry(data.hymn, selectedHymnIndex);
   final hymnContent = hymn?.hymnData?.content;
   if (hymnContent != null) {
     widgets.addAll(yamlTextPdfWidgets(

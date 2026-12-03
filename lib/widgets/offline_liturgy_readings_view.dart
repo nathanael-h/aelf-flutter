@@ -45,6 +45,13 @@ class ReadingsView extends StatefulWidget {
 }
 
 class _ReadingsViewState extends BaseOfficeViewState<ReadingsView, Readings> {
+  // The hymn chosen on screen (HymnSelectorWithTitle, now controlled from
+  // here rather than its own State) — read by ReadingsOfficeDisplay's
+  // _exportPdf the same way the celebration/common choice already is.
+  int _selectedHymnIndex = 0;
+
+  void _onHymnChanged(int index) => setState(() => _selectedHymnIndex = index);
+
   @override
   Map<String, CelebrationContext> get celebrationList =>
       widget.readingsDefinitions;
@@ -91,6 +98,8 @@ class _ReadingsViewState extends BaseOfficeViewState<ReadingsView, Readings> {
       onPrecedenceOverridden: onPrecedenceOverridden,
       calendar: widget.calendar,
       date: widget.date,
+      selectedHymnIndex: _selectedHymnIndex,
+      onHymnChanged: _onHymnChanged,
     );
   }
 }
@@ -109,6 +118,8 @@ class ReadingsOfficeDisplay extends StatelessWidget {
     required this.onPrecedenceOverridden,
     required this.calendar,
     required this.date,
+    required this.selectedHymnIndex,
+    required this.onHymnChanged,
   });
 
   final String celebrationKey;
@@ -121,6 +132,9 @@ class ReadingsOfficeDisplay extends StatelessWidget {
   final void Function(String key, int? precedence) onPrecedenceOverridden;
   final Calendar calendar;
   final DateTime date;
+  // The hymn chosen on screen — see _ReadingsViewState's own field.
+  final int selectedHymnIndex;
+  final ValueChanged<int> onHymnChanged;
 
   bool _hasMultipleCelebrations(BuildContext context) => hasCelebrationChoice(
       context.watch<FeatureFlagsState>().advancedModeEnabled,
@@ -184,11 +198,12 @@ class ReadingsOfficeDisplay extends StatelessWidget {
         export: () => _exportPdf(context), child: content);
   }
 
-  /// Exports the Office of Readings exactly as currently displayed (Te Deum
-  /// language included) to a PDF, then opens the OS share sheet — see
-  /// buildReadingsOfficeContent for what's covered and its one
-  /// simplification (the biblical/patristic reading choice, when several are
-  /// proposed, isn't threaded through from its own nested State).
+  /// Exports the Office of Readings exactly as currently displayed (hymn
+  /// choice and Te Deum language included) to a PDF, then opens the OS
+  /// share sheet — see buildReadingsOfficeContent for what's covered and its
+  /// one remaining simplification (the biblical/patristic reading choice,
+  /// when several are proposed, isn't threaded through from its own nested
+  /// State).
   Future<void> _exportPdf(BuildContext context) async {
     final teDeumLatin = context.read<LiturgyState>().teDeumLatin;
     final fonts = await PdfFonts.load();
@@ -198,6 +213,7 @@ class ReadingsOfficeDisplay extends StatelessWidget {
       calendar: calendar,
       date: date,
       teDeumLatin: teDeumLatin,
+      selectedHymnIndex: selectedHymnIndex,
       fonts: fonts,
     );
     await shareOfficePdf(content, 'lectures.pdf');
@@ -247,6 +263,8 @@ class ReadingsOfficeDisplay extends StatelessWidget {
             ),
             HymnsTabWidget(
               hymns: readingsData.hymn ?? [],
+              selectedIndex: selectedHymnIndex,
+              onSelected: onHymnChanged,
               emptyMessage: liturgyLabels['no-hymn']!,
               shrinkWrap: true,
             ),
@@ -366,6 +384,8 @@ class ReadingsOfficeDisplay extends StatelessWidget {
 
     views.add(HymnsTabWidget(
       hymns: readingsData.hymn ?? [],
+      selectedIndex: selectedHymnIndex,
+      onSelected: onHymnChanged,
       emptyMessage: liturgyLabels['no-hymn']!,
     ));
 

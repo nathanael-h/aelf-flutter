@@ -87,6 +87,8 @@ void main() {
       data: compline(),
       calendar: Calendar(),
       canticleLanguage: CanticleLanguage.french,
+      selectedHymnIndex: 0,
+      selectedMarialHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -109,6 +111,8 @@ void main() {
       data: data,
       calendar: Calendar(),
       canticleLanguage: CanticleLanguage.french,
+      selectedHymnIndex: 0,
+      selectedMarialHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -124,6 +128,8 @@ void main() {
         data: compline(),
         calendar: Calendar(),
         canticleLanguage: language,
+        selectedHymnIndex: 0,
+        selectedMarialHymnIndex: 0,
         fonts: fonts,
       );
       expect(content, isNotEmpty, reason: '$language');
@@ -144,6 +150,8 @@ void main() {
       data: data,
       calendar: Calendar(),
       canticleLanguage: CanticleLanguage.french,
+      selectedHymnIndex: 0,
+      selectedMarialHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -151,5 +159,37 @@ void main() {
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test('every hymn and Marial hymn offered renders when its index picks it',
+      () {
+    final data = compline();
+    data.hymns = [
+      ...data.hymns!,
+      HymnEntry(code: 'second_hymn')
+        ..hymnData = const Hymns(title: 'Autre hymne', content: 'Ô Trinité.'),
+    ];
+    data.marialHymnRef = [
+      ...data.marialHymnRef!,
+      HymnEntry(code: 'second_marial_hymn')
+        ..hymnData =
+            const Hymns(title: 'Autre hymne mariale', content: 'Ave Maris.'),
+    ];
+
+    for (var i = 0; i < data.hymns!.length; i++) {
+      final content = buildComplineOfficeContent(
+        definition: definition(),
+        data: data,
+        calendar: Calendar(),
+        canticleLanguage: CanticleLanguage.french,
+        selectedHymnIndex: i,
+        selectedMarialHymnIndex: i,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: 'hymn $i');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: 'hymn $i');
+    }
   });
 }

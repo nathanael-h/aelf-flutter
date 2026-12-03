@@ -89,6 +89,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       selectedInvitatoryPsalmIndex: 0,
+      selectedHymnIndex: 0,
       ourFatherContent: 'Notre Père, qui es aux cieux.',
       canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
@@ -113,6 +114,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       selectedInvitatoryPsalmIndex: 0,
+      selectedHymnIndex: 0,
       ourFatherContent: 'Notre Père, qui es aux cieux.',
       canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
@@ -133,6 +135,7 @@ void main() {
           calendar: Calendar(),
           date: date,
           selectedInvitatoryPsalmIndex: 0,
+          selectedHymnIndex: 0,
           ourFatherContent: 'Notre Père, qui es aux cieux.',
           canticleLanguage: language,
           fonts: fonts,
@@ -163,6 +166,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       selectedInvitatoryPsalmIndex: 0,
+      selectedHymnIndex: 0,
       ourFatherContent: 'Notre Père, qui es aux cieux.',
       canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
@@ -172,5 +176,35 @@ void main() {
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test(
+      'every hymn offered renders when selectedHymnIndex picks it '
+      '(selectedHymnEntry itself is unit-tested in '
+      'office_pdf_widgets_test.dart)', () {
+    final data = morning();
+    data.hymn = [
+      ...data.hymn!,
+      HymnEntry(code: 'second_hymn')
+        ..hymnData = const Hymns(title: 'Autre hymne', content: 'Ô Trinité.'),
+    ];
+
+    for (var i = 0; i < data.hymn!.length; i++) {
+      final content = buildMorningOfficeContent(
+        definition: definition(),
+        data: data,
+        calendar: Calendar(),
+        date: date,
+        selectedInvitatoryPsalmIndex: 0,
+        selectedHymnIndex: i,
+        ourFatherContent: 'Notre Père, qui es aux cieux.',
+        canticleLanguage: CanticleLanguage.french,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: 'hymn $i');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: 'hymn $i');
+    }
   });
 }

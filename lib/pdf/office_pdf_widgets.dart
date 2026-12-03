@@ -1,3 +1,5 @@
+import 'package:offline_liturgy/classes/office_elements_class.dart'
+    show HymnEntry;
 import 'package:offline_liturgy/classes/psalms_class.dart' show Psalm;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -342,4 +344,15 @@ Psalm displayCanticleFor(Psalm canticle, CanticleLanguage language) {
     case CanticleLanguage.french:
       return canticle;
   }
+}
+
+/// The hymn chosen among [hymns] by the office's own hymn selector
+/// (HymnSelectorWithTitle's controlled selectedIndex, now lifted to the
+/// office's own State — see e.g. _MorningOfficeDisplayState) — null when
+/// there are none to choose from. [selectedIndex] is clamped the same
+/// defensive way HymnSelectorWithTitle and ReadingChoiceSelector already
+/// clamp it on screen, in case the hymn list shrank since it was chosen.
+HymnEntry? selectedHymnEntry(List<HymnEntry>? hymns, int selectedIndex) {
+  if (hymns == null || hymns.isEmpty) return null;
+  return hymns[selectedIndex.clamp(0, hymns.length - 1)];
 }

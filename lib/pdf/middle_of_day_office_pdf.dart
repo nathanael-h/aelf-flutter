@@ -21,13 +21,15 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// (see offline_liturgy_middle_of_day_view.dart's _buildScrollView) — into
 /// one PDF content list. [hymns], [hourOffice] and [psalmody] are that
 /// specific hour's own (see SexteView/TierceView/NoneView's selectors),
-/// already picked by the caller.
+/// already picked by the caller. [selectedHymnIndex] is the hymn currently
+/// chosen on screen (see _MiddleOfDayOfficeViewState).
 List<pw.Widget> buildMiddleOfDayOfficeContent({
   required CelebrationContext definition,
   required List<HymnEntry>? hymns,
   required HourOffice? hourOffice,
   required List<PsalmEntry>? psalmody,
   required List<String>? sharedOration,
+  required int selectedHymnIndex,
   required Calendar calendar,
   required DateTime date,
   required PdfFonts fonts,
@@ -56,14 +58,10 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
       fonts,
       useSymbolColumn: true));
 
-  // Hymn — the first proposed one, as selected by default on screen. The
-  // live choice among several (HymnSelectorWithTitle's own
-  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
-  // without lifting that State up — same category of gap as the Office of
-  // Readings' reading choice (see readings_office_pdf.dart's own doc).
-  // Deferred, not fixed here.
+  // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
+  // by _MiddleOfDayOfficeViewState's own _selectedHymnIndex).
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
-  final hymn = (hymns ?? const <HymnEntry>[]).firstOrNull;
+  final hymn = selectedHymnEntry(hymns, selectedHymnIndex);
   final hymnContent = hymn?.hymnData?.content;
   if (hymnContent != null) {
     widgets.addAll(yamlTextPdfWidgets(

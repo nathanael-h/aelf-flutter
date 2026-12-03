@@ -47,6 +47,17 @@ class _ComplineViewState extends State<ComplineView> {
   Compline? currentCompline;
   bool _isLoading = true;
   bool _imprecatoryVerses = false;
+  // The hymn and closing Marial hymn chosen on screen (HymnSelectorWithTitle,
+  // now controlled from here rather than its own State) — read by
+  // ComplineOfficeDisplay's _exportPdf the same way the Compline choice
+  // itself already is.
+  int _selectedHymnIndex = 0;
+  int _selectedMarialHymnIndex = 0;
+
+  void _onHymnChanged(int index) => setState(() => _selectedHymnIndex = index);
+
+  void _onMarialHymnChanged(int index) =>
+      setState(() => _selectedMarialHymnIndex = index);
 
   @override
   void initState() {
@@ -136,6 +147,10 @@ class _ComplineViewState extends State<ComplineView> {
           onComplineChanged: _onComplineChanged,
           calendar: widget.calendar,
           date: widget.date,
+          selectedHymnIndex: _selectedHymnIndex,
+          onHymnChanged: _onHymnChanged,
+          selectedMarialHymnIndex: _selectedMarialHymnIndex,
+          onMarialHymnChanged: _onMarialHymnChanged,
         ),
         if (_isLoading)
           const Positioned(
@@ -159,6 +174,10 @@ class ComplineOfficeDisplay extends StatelessWidget {
     required this.onComplineChanged,
     required this.calendar,
     required this.date,
+    required this.selectedHymnIndex,
+    required this.onHymnChanged,
+    required this.selectedMarialHymnIndex,
+    required this.onMarialHymnChanged,
   });
 
   final Compline compline;
@@ -167,6 +186,12 @@ class ComplineOfficeDisplay extends StatelessWidget {
   final ValueChanged<String?> onComplineChanged;
   final Calendar calendar;
   final DateTime date;
+  // The hymn and closing Marial hymn chosen on screen — see
+  // _ComplineViewState's own fields.
+  final int selectedHymnIndex;
+  final ValueChanged<int> onHymnChanged;
+  final int selectedMarialHymnIndex;
+  final ValueChanged<int> onMarialHymnChanged;
 
   bool _hasOfficeTab() => complineDefinitionsList.length > 1;
 
@@ -188,8 +213,9 @@ class ComplineOfficeDisplay extends StatelessWidget {
         export: () => _exportPdf(context), child: content);
   }
 
-  /// Exports Compline exactly as currently displayed to a PDF, then opens
-  /// the OS share sheet — see buildComplineOfficeContent for what's covered.
+  /// Exports Compline exactly as currently displayed (hymn and closing
+  /// Marial hymn choice included) to a PDF, then opens the OS share sheet —
+  /// see buildComplineOfficeContent for what's covered.
   Future<void> _exportPdf(BuildContext context) async {
     final definition = complineDefinitionsList[selectedKey]!;
     final canticleLanguage = context.read<LiturgyState>().canticleLanguage;
@@ -199,6 +225,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
       data: compline,
       calendar: calendar,
       canticleLanguage: canticleLanguage,
+      selectedHymnIndex: selectedHymnIndex,
+      selectedMarialHymnIndex: selectedMarialHymnIndex,
       fonts: fonts,
     );
     await shareOfficePdf(content, 'complies.pdf');
@@ -233,6 +261,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
             ),
             HymnsTabWidget(
               hymns: compline.hymns ?? [],
+              selectedIndex: selectedHymnIndex,
+              onSelected: onHymnChanged,
               emptyMessage: liturgyLabels['no-hymn']!,
               shrinkWrap: true,
             ),
@@ -259,6 +289,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
             _OrationTab(compline: compline, shrinkWrap: true),
             HymnsTabWidget(
               hymns: compline.marialHymnRef ?? [],
+              selectedIndex: selectedMarialHymnIndex,
+              onSelected: onMarialHymnChanged,
               emptyMessage: liturgyLabels['no-marial-hymn']!,
               shrinkWrap: true,
             ),
@@ -323,6 +355,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
 
     views.add(HymnsTabWidget(
       hymns: compline.hymns ?? [],
+      selectedIndex: selectedHymnIndex,
+      onSelected: onHymnChanged,
       emptyMessage: liturgyLabels['no-hymn']!,
     ));
 
@@ -343,6 +377,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
       _OrationTab(compline: compline),
       HymnsTabWidget(
         hymns: compline.marialHymnRef ?? [],
+        selectedIndex: selectedMarialHymnIndex,
+        onSelected: onMarialHymnChanged,
         emptyMessage: liturgyLabels['no-marial-hymn']!,
         footer: const OfficeFooterWidget(),
       ),

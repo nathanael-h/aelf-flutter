@@ -9,9 +9,17 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
 
 /// Hymn selector using pre-hydrated HymnEntry data.
 /// No YAML loading needed — hymnData is already resolved.
-class HymnSelectorWithTitle extends StatefulWidget {
+///
+/// Controlled, like ReadingChoiceSelector (office_common_widgets.dart):
+/// [selectedIndex] and [onSelected] are owned by the caller, so the choice
+/// lives in the office's own State (e.g. _MorningOfficeDisplayState's
+/// _selectedHymnIndex) rather than being stranded here — reachable from the
+/// PDF export the same way the invitatory psalm choice already is.
+class HymnSelectorWithTitle extends StatelessWidget {
   final String title;
   final List<HymnEntry> hymns;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
   final bool shrinkWrap;
   final Widget? footer;
 
@@ -19,29 +27,24 @@ class HymnSelectorWithTitle extends StatefulWidget {
     super.key,
     required this.title,
     required this.hymns,
+    required this.selectedIndex,
+    required this.onSelected,
     this.shrinkWrap = false,
     this.footer,
   });
 
-  @override
-  State<HymnSelectorWithTitle> createState() => _HymnSelectorWithTitleState();
-}
-
-class _HymnSelectorWithTitleState extends State<HymnSelectorWithTitle> {
-  int selectedIndex = 0;
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  Hymns? get selectedHymn => widget.hymns[selectedIndex].hymnData;
+  Hymns? _selectedHymn(int clampedIndex) => hymns[clampedIndex].hymnData;
 
   @override
   Widget build(BuildContext context) {
-    if (widget.hymns.isEmpty) {
+    if (hymns.isEmpty) {
       return const Center(child: Text('No hymns available'));
     }
+
+    // Defensive, like ReadingChoiceSelector's own clamp: the hymn list can
+    // shrink (a new day's office) without this index being reset.
+    final clampedIndex = selectedIndex.clamp(0, hymns.length - 1);
+    final selectedHymn = _selectedHymn(clampedIndex);
 
     final zoom = context.watch<CurrentZoom>().value;
     final bodyStyle = Theme.of(context).textTheme.bodyMedium;
@@ -52,40 +55,39 @@ class _HymnSelectorWithTitleState extends State<HymnSelectorWithTitle> {
         );
 
     return ListView(
-      shrinkWrap: widget.shrinkWrap,
-      physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
-          shrinkWrap: widget.shrinkWrap,
+          shrinkWrap: shrinkWrap,
           base: EdgeInsets.only(bottom: 16.0 * zoom / 100)),
       children: [
-        LiturgyPartTitle(widget.title, left: LiturgyRowLeft.indent),
+        LiturgyPartTitle(title, left: LiturgyRowLeft.indent),
         LiturgyRow(
           builder: (context, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.hymns.length > 1)
+              if (hymns.length > 1)
                 DropdownButton<int>(
-                  value: selectedIndex,
+                  value: clampedIndex,
                   style: hymnTitleStyle,
                   hint: Text('Sélectionner une hymne', style: bodyStyle),
                   isExpanded: true,
                   isDense: true,
                   underline: const SizedBox(),
                   selectedItemBuilder: (context) => List.generate(
-                    widget.hymns.length,
+                    hymns.length,
                     (index) => Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        widget.hymns[index].hymnData?.title ??
-                            widget.hymns[index].code,
+                        hymns[index].hymnData?.title ?? hymns[index].code,
                         style: hymnTitleStyle,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
-                  items: List.generate(widget.hymns.length, (index) {
-                    final hymn = widget.hymns[index].hymnData;
-                    final code = widget.hymns[index].code;
+                  items: List.generate(hymns.length, (index) {
+                    final hymn = hymns[index].hymnData;
+                    final code = hymns[index].code;
                     return DropdownMenuItem<int>(
                       value: index,
                       child: Text(
@@ -97,21 +99,19 @@ class _HymnSelectorWithTitleState extends State<HymnSelectorWithTitle> {
                     );
                   }),
                   onChanged: (int? newIndex) {
-                    if (newIndex != null) {
-                      setState(() => selectedIndex = newIndex);
-                    }
+                    if (newIndex != null) onSelected(newIndex);
                   },
                 ),
               if (selectedHymn != null) ...[
-                if (widget.hymns.length == 1)
-                  Text(selectedHymn!.title, style: hymnTitleStyle),
-                if (selectedHymn!.author != null &&
-                    selectedHymn!.author!.isNotEmpty) ...[
+                if (hymns.length == 1)
+                  Text(selectedHymn.title, style: hymnTitleStyle),
+                if (selectedHymn.author != null &&
+                    selectedHymn.author!.isNotEmpty) ...[
                   SizedBox(height: 2 * zoom / 100),
                   Opacity(
                     opacity: 0.7,
                     child: Text(
-                      selectedHymn!.author!,
+                      selectedHymn.author!,
                       style: bodyStyle?.copyWith(
                         fontSize: 10 * zoom / 100,
                         fontStyle: FontStyle.italic,
@@ -122,7 +122,7 @@ class _HymnSelectorWithTitleState extends State<HymnSelectorWithTitle> {
                   SizedBox(height: 8 * zoom / 100),
               ] else
                 Text(
-                  'Hymne introuvable: ${widget.hymns[selectedIndex].code}',
+                  'Hymne introuvable: ${hymns[clampedIndex].code}',
                   style: bodyStyle?.copyWith(color: errorColor),
                 ),
             ],
@@ -133,10 +133,10 @@ class _HymnSelectorWithTitleState extends State<HymnSelectorWithTitle> {
           LiturgyRow(
             left: LiturgyRowLeft.none,
             builder: (context, _) =>
-                HymnContentDisplay(content: selectedHymn!.content),
+                HymnContentDisplay(content: selectedHymn.content),
           ),
         ],
-        if (widget.footer != null && !widget.shrinkWrap) widget.footer!,
+        if (footer != null && !shrinkWrap) footer!,
       ],
     );
   }

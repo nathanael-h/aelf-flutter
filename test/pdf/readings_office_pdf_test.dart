@@ -90,6 +90,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       teDeumLatin: false,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -112,6 +113,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       teDeumLatin: false,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -133,6 +135,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       teDeumLatin: true,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -153,6 +156,7 @@ void main() {
       calendar: Calendar(),
       date: date,
       teDeumLatin: false,
+      selectedHymnIndex: 0,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -160,5 +164,30 @@ void main() {
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test('every hymn offered renders when selectedHymnIndex picks it', () {
+    final data = readings();
+    data.hymn = [
+      ...data.hymn!,
+      HymnEntry(code: 'second_hymn')
+        ..hymnData = const Hymns(title: 'Autre hymne', content: 'Ô Trinité.'),
+    ];
+
+    for (var i = 0; i < data.hymn!.length; i++) {
+      final content = buildReadingsOfficeContent(
+        definition: definition(),
+        data: data,
+        calendar: Calendar(),
+        date: date,
+        teDeumLatin: false,
+        selectedHymnIndex: i,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: 'hymn $i');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: 'hymn $i');
+    }
   });
 }
