@@ -24,6 +24,13 @@ final pw.EdgeInsets pdfPageMargin =
 final double pdfContentWidth =
     PdfPageFormat.a4.width - pdfPageMargin.left - pdfPageMargin.right;
 
+/// The page's printable height (buildOfficePdfBytes' own PdfPageFormat.a4,
+/// minus pdfPageMargin) — half of this is the size threshold
+/// pdfKeepBlockTogether (pdf_page_break.dart) uses to decide whether a
+/// block is worth moving whole to a fresh page.
+final double pdfContentHeight =
+    PdfPageFormat.a4.height - pdfPageMargin.top - pdfPageMargin.bottom;
+
 /// Liturgical times whose office introduction (and, for Mass, the Alléluia)
 /// differ: Lent and Holy Week. Shared by every office's own introduction
 /// (see office_pdf_widgets.dart's pdfIntroductionSection) and Mass's own
