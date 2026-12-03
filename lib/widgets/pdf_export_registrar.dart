@@ -4,11 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/pdfExportState.dart';
 
 /// Registers [export] with [PdfExportState] while [child] is mounted, so the
-/// app bar's "Partager" button can trigger it — for office displays that are
-/// themselves stateless (Vespers, Compline, the middle-of-day hours, the
-/// Office of Readings) and so have no lifecycle of their own to hook the
-/// registration into. Mass and Lauds register directly from their own
-/// State instead (they already have one).
+/// app bar's "Partager" button can trigger it. Every office display wraps
+/// its own build() output in one of these, whether or not it has other
+/// state of its own to live in (Mass's and Lauds' own State also use it,
+/// rather than duplicating this lifecycle by hand).
 class PdfExportRegistrar extends StatefulWidget {
   const PdfExportRegistrar(
       {super.key, required this.export, required this.child});

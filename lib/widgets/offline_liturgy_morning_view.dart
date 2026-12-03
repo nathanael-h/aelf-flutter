@@ -31,7 +31,7 @@ import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/pdf/morning_office_pdf.dart';
 import 'package:aelf_flutter/pdf/office_pdf_export.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
-import 'package:aelf_flutter/states/pdfExportState.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Main entry point for the Morning Prayer (Lauds) view.
 class MorningView extends StatefulWidget {
@@ -130,26 +130,6 @@ class MorningOfficeDisplay extends StatefulWidget {
 class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
   int _selectedInvitatoryPsalmIndex = 0;
   int _selectedHymnIndex = 0;
-  PdfExportState? _pdfExportState;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Optional: absent from widget tests that don't provide it and have no
-    // need for PDF export.
-    try {
-      _pdfExportState = context.read<PdfExportState>();
-      _pdfExportState!.register(_exportPdf);
-    } on ProviderNotFoundException {
-      _pdfExportState = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pdfExportState?.register(null);
-    super.dispose();
-  }
 
   @override
   void didUpdateWidget(MorningOfficeDisplay oldWidget) {
@@ -208,22 +188,22 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews()),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews()),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
-    );
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
   }
 
   /// Exports the office exactly as currently displayed (invitatory psalm

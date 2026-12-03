@@ -21,7 +21,7 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/choice_selec
 import 'package:aelf_flutter/pdf/mass_office_pdf.dart';
 import 'package:aelf_flutter/pdf/office_pdf_export.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
-import 'package:aelf_flutter/states/pdfExportState.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 
 /// Main entry point for the Mass view.
@@ -243,26 +243,6 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
   // offering several (see ReadingChoiceSelector); a part absent from the
   // map shows its first one. Reset with the readings themselves.
   final Map<int, int> _selectedChoices = {};
-  PdfExportState? _pdfExportState;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Optional: absent from widget tests that don't provide it and have no
-    // need for PDF export.
-    try {
-      _pdfExportState = context.read<PdfExportState>();
-      _pdfExportState!.register(_exportPdf);
-    } on ProviderNotFoundException {
-      _pdfExportState = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pdfExportState?.register(null);
-    super.dispose();
-  }
 
   @override
   void didUpdateWidget(MassOfficeDisplay oldWidget) {
@@ -368,22 +348,22 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews(context)),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews(context)),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
-    );
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
   }
 
   /// Exports the Mass exactly as currently displayed (reading-part choices
