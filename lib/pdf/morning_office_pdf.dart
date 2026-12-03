@@ -8,6 +8,7 @@ import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
+import 'package:aelf_flutter/pdf/psalm_tone_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
@@ -24,8 +25,9 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// chosen on screen; [ourFatherContent] is the Our Father text and
 /// [canticleLanguage] the Benedictus' language, both currently selected in
 /// the app's settings (LiturgyState), since the office data itself doesn't
-/// carry them. The psalm-tone chant notation (SVG) shown on screen is not
-/// reproduced in the PDF (text export only).
+/// carry them. The psalm-tone chant notation (SVG), when the psalmTones
+/// setting loaded it, is reproduced via pdfPsalmTones — same place as
+/// PsalmToneWidget on screen.
 List<pw.Widget> buildMorningOfficeContent({
   required CelebrationContext definition,
   required Morning data,
@@ -68,12 +70,19 @@ List<pw.Widget> buildMorningOfficeContent({
     widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
 
     final psalmsData = invitatory.psalmsData;
+    final psalmsSvgData = invitatory.psalmsSvgData;
     final selectedPsalm = (psalmsData != null &&
             selectedInvitatoryPsalmIndex >= 0 &&
             selectedInvitatoryPsalmIndex < psalmsData.length)
         ? psalmsData[selectedInvitatoryPsalmIndex]
         : null;
+    final selectedSvgData = (psalmsSvgData != null &&
+            selectedInvitatoryPsalmIndex >= 0 &&
+            selectedInvitatoryPsalmIndex < psalmsSvgData.length)
+        ? psalmsSvgData[selectedInvitatoryPsalmIndex]
+        : null;
     if (selectedPsalm != null) {
+      widgets.addAll(pdfPsalmTones(selectedSvgData, fonts));
       widgets.addAll(psalmPdfWidgets(
           PsalmParser.parseContent(selectedPsalm.content), fonts));
       if (antiphons.isNotEmpty) {
@@ -120,6 +129,7 @@ List<pw.Widget> buildMorningOfficeContent({
       widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
     }
     widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+    widgets.addAll(pdfPsalmTones(entry.svgData, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
@@ -163,6 +173,7 @@ List<pw.Widget> buildMorningOfficeContent({
     }
     final antiphons = data.evangelicAntiphon ?? const {};
     widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
+    widgets.addAll(pdfPsalmTones(data.canticleSvgData, fonts));
     if (canticle.content.isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));

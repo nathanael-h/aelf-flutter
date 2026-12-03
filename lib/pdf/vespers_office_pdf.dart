@@ -8,6 +8,7 @@ import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
+import 'package:aelf_flutter/pdf/psalm_tone_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
@@ -20,11 +21,12 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// section in the same order as its scroll view (see
 /// offline_liturgy_vespers_view.dart's _buildScrollView) — into one PDF
 /// content list. Structurally the same as Lauds minus the invitatory (see
-/// morning_office_pdf.dart) since both share the HourPrayer data shape. The
-/// psalm-tone chant notation shown on screen is not reproduced (text export
-/// only). [ourFatherContent] and [canticleLanguage] (the Magnificat's
-/// language) are both currently selected in the app's settings
-/// (LiturgyState), since the office data itself doesn't carry them.
+/// morning_office_pdf.dart) since both share the HourPrayer data shape,
+/// including the psalm-tone chant notation (SVG), reproduced via
+/// pdfPsalmTones when the psalmTones setting loaded it. [ourFatherContent]
+/// and [canticleLanguage] (the Magnificat's language) are both currently
+/// selected in the app's settings (LiturgyState), since the office data
+/// itself doesn't carry them.
 List<pw.Widget> buildVespersOfficeContent({
   required CelebrationContext definition,
   required Vespers data,
@@ -94,6 +96,7 @@ List<pw.Widget> buildVespersOfficeContent({
       widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
     }
     widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+    widgets.addAll(pdfPsalmTones(entry.svgData, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
@@ -137,6 +140,7 @@ List<pw.Widget> buildVespersOfficeContent({
     }
     final antiphons = data.evangelicAntiphon ?? const {};
     widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
+    widgets.addAll(pdfPsalmTones(data.canticleSvgData, fonts));
     if (canticle.content.isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));

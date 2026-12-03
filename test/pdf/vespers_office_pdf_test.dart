@@ -12,6 +12,15 @@ import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 /// order as its scroll view (offline_liturgy_vespers_view.dart's
 /// _buildScrollView), into PDF content. This checks it doesn't throw on a
 /// representative office and that the result lays out into real PDF bytes.
+
+/// A minimal psalm-tone score — pdfPsalmTone's own tests
+/// (psalm_tone_pdf_test.dart) cover its SVG processing in depth; here it
+/// only needs to prove that buildVespersOfficeContent wires it in at all.
+const _toneScore = '<svg xmlns="http://www.w3.org/2000/svg" width="40" '
+    'height="10" viewBox="0 0 40 10" fill="currentColor" '
+    'font-family="Linux Libertine">'
+    '<rect width="1" height="4" x="2" y="2" /></svg>';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -116,5 +125,27 @@ void main() {
       doc.addPage(pw.MultiPage(build: (context) => content));
       expect(doc.save(), completes, reason: '$language');
     }
+  });
+
+  test(
+      'the psalmody and canticle psalm-tone scores render when the '
+      'psalmTones setting loaded them', () {
+    final data = vespers();
+    data.psalmody!.first.svgData = [_toneScore];
+    data.canticleSvgData = [_toneScore];
+
+    final content = buildVespersOfficeContent(
+      definition: definition(),
+      data: data,
+      calendar: Calendar(),
+      ourFatherContent: 'Notre Père, qui es aux cieux.',
+      canticleLanguage: CanticleLanguage.french,
+      fonts: fonts,
+    );
+    expect(content, isNotEmpty);
+
+    final doc = pw.Document();
+    doc.addPage(pw.MultiPage(build: (context) => content));
+    expect(doc.save(), completes);
   });
 }
