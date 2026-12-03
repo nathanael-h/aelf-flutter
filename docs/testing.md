@@ -118,20 +118,37 @@ The load-bearing ones:
   true for Lauds and Vespers (see `CelebrationContext.psalmTones` in
   `offline_liturgy`).
 
-  Two deliberate simplifications from "exactly what's displayed," both
-  documented inline at every call site that has them (search `firstOrNull`
-  in `lib/pdf/`) and deferred rather than fixed: the Office of Readings'
-  biblical/patristic reading choice, when a memorial proposes more than
-  one, and every office's hymn choice (Lauds, Vespers, Compline — both its
-  own hymn and its closing Marian hymn —, Tierce/Sexte/None, Readings)
-  always export the first proposed one. Both choices live in a nested
-  widget's own State (`_BiblicalReadingTabState`/`_PatristicReadingTabState`,
-  `_HymnSelectorWithTitleState`) with no non-invasive way to read them from
-  the export code — unlike Mass's reading-part choice and Lauds' invitatory
-  psalm choice, which the office's own top-level State already holds and
-  the export already follows exactly. Fixing either would mean lifting that
-  nested State up, the way Mass's `_selectedChoices` already sits in
-  `_MassOfficeDisplayState` rather than in a sub-widget.
+  Every office's hymn choice (Lauds, Vespers, Compline — both its own hymn
+  and its closing Marian hymn —, Tierce/Sexte/None, Readings) now exports
+  the one actually chosen on screen: `HymnSelectorWithTitle` was lifted from
+  an uncontrolled widget owning its own `selectedIndex` to a controlled one
+  (`selectedIndex`/`onSelected`, the same shape as `ReadingChoiceSelector`),
+  with the index itself held by the office's own top-level State — directly
+  (`_MorningOfficeDisplayState`, which is a true `StatefulWidget` like
+  Mass's `_MassOfficeDisplayState`) or, for the offices whose display widget
+  is deliberately `StatelessWidget` (Vespers, Compline, Tierce/Sexte/None,
+  Readings), one level up, in their `_XxxViewState`
+  (`BaseOfficeViewState`/`_ComplineViewState`). Each `buildXxxOfficeContent`
+  now takes a `selectedHymnIndex` (Compline also a `selectedMarialHymnIndex`)
+  and picks the hymn with the shared `selectedHymnEntry` helper
+  (`office_pdf_widgets.dart`), clamped exactly like
+  `HymnSelectorWithTitle`/`ReadingChoiceSelector` already clamp it on
+  screen — unit-tested directly in `office_pdf_widgets_test.dart`, the same
+  way `displayCanticleFor` is. `test/widgets/hymn_selector_test.dart` checks
+  the controlled widget itself: picking an item calls `onSelected` rather
+  than changing its own display, and a rebuild with a new `selectedIndex` is
+  what actually changes what's shown. Each office-level PDF test adds a
+  "every hymn offered renders" case the same way the canticle-language ones
+  do.
+
+  One deliberate simplification remains, documented inline at its call site
+  (`readings_office_pdf.dart`) and deferred rather than fixed: the Office of
+  Readings' biblical/patristic reading choice, when a memorial proposes more
+  than one, always exports the first proposed one — that choice lives in a
+  nested widget's own State (`_BiblicalReadingTabState`/
+  `_PatristicReadingTabState`), one level *below* the office's own
+  `_ReadingsViewState`, with no non-invasive way to read it from the export
+  code. Fixing it would mean the same kind of lift the hymn choice just got.
 
 ### Region, location and office coherence
 
