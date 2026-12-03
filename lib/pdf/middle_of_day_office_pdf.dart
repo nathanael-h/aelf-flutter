@@ -55,7 +55,12 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
       fonts,
       useSymbolColumn: true));
 
-  // Hymn — the first proposed one, as selected by default on screen.
+  // Hymn — the first proposed one, as selected by default on screen. The
+  // live choice among several (HymnSelectorWithTitle's own
+  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
+  // without lifting that State up — same category of gap as the Office of
+  // Readings' reading choice (see readings_office_pdf.dart's own doc).
+  // Deferred, not fixed here.
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
   final hymn = (hymns ?? const <HymnEntry>[]).firstOrNull;
   final hymnContent = hymn?.hymnData?.content;

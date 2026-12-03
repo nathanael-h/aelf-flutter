@@ -96,12 +96,22 @@ The load-bearing ones:
   `morning_office_pdf_test.dart`, `mass_office_pdf_test.dart`,
   `vespers_office_pdf_test.dart`, `compline_office_pdf_test.dart`,
   `middle_of_day_office_pdf_test.dart` and `readings_office_pdf_test.dart`
-  each assemble a representative office end to end the same way. The Office
-  of Readings' biblical/patristic reading choice, when a memorial proposes
-  more than one, always exports the first — that choice lives in its own
-  nested widget State with no non-invasive way to read it from the export
-  code, the one simplification from "exactly what's displayed" in the whole
-  feature.
+  each assemble a representative office end to end the same way.
+
+  Two deliberate simplifications from "exactly what's displayed," both
+  documented inline at every call site that has them (search `firstOrNull`
+  in `lib/pdf/`) and deferred rather than fixed: the Office of Readings'
+  biblical/patristic reading choice, when a memorial proposes more than
+  one, and every office's hymn choice (Lauds, Vespers, Compline — both its
+  own hymn and its closing Marian hymn —, Tierce/Sexte/None, Readings)
+  always export the first proposed one. Both choices live in a nested
+  widget's own State (`_BiblicalReadingTabState`/`_PatristicReadingTabState`,
+  `_HymnSelectorWithTitleState`) with no non-invasive way to read them from
+  the export code — unlike Mass's reading-part choice and Lauds' invitatory
+  psalm choice, which the office's own top-level State already holds and
+  the export already follows exactly. Fixing either would mean lifting that
+  nested State up, the way Mass's `_selectedChoices` already sits in
+  `_MassOfficeDisplayState` rather than in a sub-widget.
 
 ### Region, location and office coherence
 

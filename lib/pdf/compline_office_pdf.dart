@@ -70,7 +70,13 @@ List<pw.Widget> buildComplineOfficeContent({
         useSymbolColumn: true));
   }
 
-  // Hymn — the first proposed one, as selected by default on screen.
+  // Hymn — the first proposed one, as selected by default on screen. The
+  // live choice among several (HymnSelectorWithTitle's own
+  // _HymnSelectorWithTitleState.selectedIndex) isn't reachable from here
+  // without lifting that State up — same category of gap as the Office of
+  // Readings' reading choice (see readings_office_pdf.dart's own doc).
+  // Deferred, not fixed here. The closing Marian hymn below shares the
+  // same selector and the same gap.
   widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
   final hymn = (data.hymns ?? const <HymnEntry>[]).firstOrNull;
   final hymnContent = hymn?.hymnData?.content;
@@ -150,7 +156,8 @@ List<pw.Widget> buildComplineOfficeContent({
       fonts,
       useSymbolColumn: true));
 
-  // Closing Marian hymn/antiphon — the first proposed one.
+  // Closing Marian hymn/antiphon — the first proposed one (see the hymn
+  // section above: same selector, same deferred gap).
   widgets.add(
       pdfSectionTitle(liturgyLabels['marial_hymns'] ?? 'Hymne à Marie', fonts));
   final marialHymn = (data.marialHymnRef ?? const <HymnEntry>[]).firstOrNull;
