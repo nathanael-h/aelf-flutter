@@ -55,6 +55,12 @@ class ShareHelper {
   /// Retourne le slug de l'office pour [liturgyType], ou null si pas partageable.
   static String? slugFor(String liturgyType) => _slugMap[liturgyType];
 
+  /// Every offline liturgyType this class knows a slug for — the single
+  /// source of truth PdfExportState.pdfExportableLiturgyTypes derives from,
+  /// so the two sets can never silently drift apart.
+  static Set<String> get offlineLiturgyTypes =>
+      _slugMap.keys.where((key) => key.startsWith('offline_')).toSet();
+
   /// Partage un office liturgique.
   static Future<void> shareLiturgy({
     required String title,

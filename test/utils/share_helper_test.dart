@@ -1,4 +1,5 @@
 import 'package:aelf_flutter/data/app_sections.dart';
+import 'package:aelf_flutter/states/pdfExportState.dart';
 import 'package:aelf_flutter/utils/share_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,6 +50,23 @@ void main() {
     test('an unknown liturgy type is not shareable', () {
       expect(ShareHelper.slugFor('type_inconnu'), isNull);
     });
+  });
+
+  test(
+      'offlineLiturgyTypes is exactly the offline_* keys, and '
+      "PdfExportState's own set matches it", () {
+    const expected = {
+      'offline_mass',
+      'offline_readings',
+      'offline_morning',
+      'offline_tierce',
+      'offline_sexte',
+      'offline_none',
+      'offline_vespers',
+      'offline_complines',
+    };
+    expect(ShareHelper.offlineLiturgyTypes, expected);
+    expect(pdfExportableLiturgyTypes, expected);
   });
 
   test('every app section is either shareable or deliberately excluded', () {

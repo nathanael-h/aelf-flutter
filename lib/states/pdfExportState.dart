@@ -1,21 +1,16 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:aelf_flutter/utils/share_helper.dart';
+
 /// The liturgyType values whose view registers a PDF export with
 /// [PdfExportState] — see offline_liturgy_morning_view.dart,
 /// _mass_view.dart, _vespers_view.dart, _compline_view.dart,
 /// _middle_of_day_view.dart and _readings_view.dart. aelf_home_page.dart's
 /// "Partager" button checks this to decide whether to export a PDF instead
-/// of sharing a link.
-const Set<String> pdfExportableLiturgyTypes = {
-  'offline_mass',
-  'offline_morning',
-  'offline_vespers',
-  'offline_complines',
-  'offline_tierce',
-  'offline_sexte',
-  'offline_none',
-  'offline_readings',
-};
+/// of sharing a link. Every offline office is exportable, so this is just
+/// ShareHelper's own list of them — a second, hand-kept copy of the same
+/// set would risk drifting from it as offline offices are added or removed.
+final Set<String> pdfExportableLiturgyTypes = ShareHelper.offlineLiturgyTypes;
 
 /// Lets the app bar's "Partager" button (aelf_home_page.dart) trigger the
 /// PDF export defined deep inside whichever office is currently displayed
