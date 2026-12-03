@@ -52,15 +52,32 @@ void main() {
   group('pdfAntiphonFrame', () {
     test(
         'frames with a separator above and below, not a bordered box '
-        '(AntiphonFrame has no box on screen — see antiphon_frame.dart)',
-        () async {
+        '(AntiphonFrame has no box on screen — see antiphon_frame.dart), '
+        'with extra room left below the closing one', () async {
       final framed = pdfAntiphonFrame([pw.Text('Texte.')]) as pw.Column;
-      expect(framed.children, hasLength(5));
+      expect(framed.children, hasLength(6));
       // A separator (Center > Row of hairlines + diamond), not a Container
       // with a BoxDecoration border.
-      expect(framed.children.first, isA<pw.Center>());
-      expect(framed.children.last, isA<pw.Center>());
+      expect(framed.children[0], isA<pw.Center>());
+      expect(framed.children[4], isA<pw.Center>());
+      // More space below the closing separator than the SizedBox above the
+      // opening one (both at index 1 and 3).
+      final topGap = framed.children[1] as pw.SizedBox;
+      final bottomGap = framed.children[5] as pw.SizedBox;
+      expect(bottomGap.height, greaterThan(topGap.height!));
       await expectRendersFine([framed]);
+    });
+
+    test(
+        'each separator draws two distinct line widgets, not the same '
+        'instance twice (package:pdf widgets carry their own mutable '
+        'layout box — reusing one twice makes both paint at whichever '
+        'position was laid out last, so only one line would ever show)', () {
+      final separator =
+          (pdfAntiphonFrame(const []) as pw.Column).children[0] as pw.Center;
+      final row = separator.child as pw.Row;
+      expect(row.children, hasLength(5));
+      expect(row.children[0], isNot(same(row.children[4])));
     });
   });
 

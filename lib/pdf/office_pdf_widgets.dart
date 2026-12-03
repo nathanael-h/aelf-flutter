@@ -181,13 +181,17 @@ pw.Widget _pdfAntiphonSeparator() {
   const diamondGap = 6.0;
   final color = PdfColor(pdfLiturgicalRed.red, pdfLiturgicalRed.green,
       pdfLiturgicalRed.blue, 0.65);
-  final line =
+  // Two separate Containers: every pw.Widget carries its own layout box as
+  // a mutable field, so reusing one instance twice would make both copies
+  // paint at whichever position was laid out last (here, the one after the
+  // diamond) — the before one silently never shows.
+  pw.Widget line() =>
       pw.Container(width: lineWidth, height: lineThickness, color: color);
   return pw.Center(
     child: pw.Row(
       mainAxisSize: pw.MainAxisSize.min,
       children: [
-        line,
+        line(),
         pw.SizedBox(width: diamondGap),
         pw.Transform.rotate(
           angle: math.pi / 4,
@@ -195,16 +199,19 @@ pw.Widget _pdfAntiphonSeparator() {
               width: diamondSize, height: diamondSize, color: color),
         ),
         pw.SizedBox(width: diamondGap),
-        line,
+        line(),
       ],
     ),
   );
 }
 
 /// One or several antiphons/chorus lines framed by an [_pdfAntiphonSeparator]
-/// above and below — the PDF counterpart of AntiphonFrame.
+/// above and below — the PDF counterpart of AntiphonFrame. A bit more room
+/// is left below the closing separator than above the opening one, so the
+/// block doesn't crowd whatever follows.
 pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
   const gap = 4.0;
+  const bottomGap = 10.0;
   return pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
     children: [
@@ -214,6 +221,7 @@ pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
           crossAxisAlignment: pw.CrossAxisAlignment.start, children: children),
       pw.SizedBox(height: gap),
       _pdfAntiphonSeparator(),
+      pw.SizedBox(height: bottomGap),
     ],
   );
 }
