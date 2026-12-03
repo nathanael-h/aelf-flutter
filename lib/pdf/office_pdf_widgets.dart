@@ -1,16 +1,22 @@
+import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/classes/office_elements_class.dart'
-    show HymnEntry;
+    show HymnEntry, PsalmEntry, Reading;
 import 'package:offline_liturgy/classes/psalms_class.dart' show Psalm;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:aelf_flutter/parsers/psalm_parser.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
+import 'package:aelf_flutter/pdf/psalm_pdf.dart';
+import 'package:aelf_flutter/pdf/psalm_tone_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart'
     show AntiphonMarker;
+import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
+    show getPsalmDisplayTitle;
 
 /// Shared, small PDF widgets used by every office export — the PDF
 /// counterparts of the office_common_widgets used on screen. The one visual
@@ -313,13 +319,7 @@ List<pw.Widget> pdfOrations(
   if (orations == null || orations.isEmpty) return [];
   final widgets = <pw.Widget>[];
   for (var i = 0; i < orations.length; i++) {
-    if (i > 0) {
-      widgets.add(pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 8),
-        child: pw.Text('ou',
-            style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize)),
-      ));
-    }
+    if (i > 0) widgets.add(pdfOrSeparator(fonts));
     widgets.addAll(yamlTextPdfWidgets(
         YamlTextParser.parseText(orations[i]), fonts,
         textAlign: textAlign));
@@ -355,4 +355,215 @@ Psalm displayCanticleFor(Psalm canticle, CanticleLanguage language) {
 HymnEntry? selectedHymnEntry(List<HymnEntry>? hymns, int selectedIndex) {
   if (hymns == null || hymns.isEmpty) return null;
   return hymns[selectedIndex.clamp(0, hymns.length - 1)];
+}
+
+/// A note shown in italic body text — e.g. "Pas d'hymne" when an office has
+/// none to display, the PDF counterpart of the small italic fallback texts
+/// shown on screen in the same situations.
+pw.Widget pdfItalicNote(String text, PdfFonts fonts) => pw.Text(text,
+    style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
+
+/// A short italic subtitle under a title (a reading's headline) — padded
+/// the same way wherever one is shown.
+pw.Widget pdfSubtitle(String text, PdfFonts fonts) => pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 2, bottom: 4),
+      child: pw.Text(text,
+          style:
+              pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize - 1)),
+    );
+
+/// The "ou" separator between alternative texts (orations, readings,
+/// antiphons) — the same look wherever alternatives are offered.
+pw.Widget pdfOrSeparator(PdfFonts fonts) => pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 8),
+      child: pw.Text('ou',
+          style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize)),
+    );
+
+/// The office's introduction: a section title, then the Lent/Holy-Week or
+/// ordinary intro text — shared by every office except Lauds, whose
+/// introduction leads into the invitatory instead (see
+/// morning_office_pdf.dart).
+List<pw.Widget> pdfIntroductionSection(String? liturgicalTime, PdfFonts fonts) {
+  return [
+    pdfSectionTitle(liturgyLabels['introduction'], fonts),
+    ...yamlTextPdfWidgets(
+        YamlTextParser.parseText(isLentOrHolyWeek(liturgicalTime)
+            ? (liturgyLabels['officeIntroductionLent'] ?? '')
+            : (liturgyLabels['officeIntroduction'] ?? '')),
+        fonts,
+        useSymbolColumn: true),
+  ];
+}
+
+/// A hymn chosen among several on screen (HymnSelectorWithTitle, now
+/// controlled — see [selectedHymnEntry]): a section title, then its content
+/// or the "no hymn" fallback. [sectionTitle]/[noHymnLabel] default to the
+/// generic hymn wording; Compline's closing Marial hymn passes its own.
+List<pw.Widget> pdfHymnSection(
+  List<HymnEntry>? hymns,
+  int selectedIndex,
+  PdfFonts fonts, {
+  String? sectionTitle,
+  String? noHymnLabel,
+}) {
+  final content = selectedHymnEntry(hymns, selectedIndex)?.hymnData?.content;
+  return [
+    pdfSectionTitle(sectionTitle ?? liturgyLabels['hymns'] ?? 'Hymnes', fonts),
+    if (content != null)
+      ...yamlTextPdfWidgets(YamlTextParser.parseText(content), fonts,
+          useSymbolColumn: true)
+    else
+      pdfItalicNote(
+          noHymnLabel ?? liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts),
+  ];
+}
+
+/// The short reading and its responsory — the "Parole de Dieu"/Répons pair
+/// shared by every hour and Compline. [responsoryFallback] is shown when
+/// there's no responsory text; Compline, unlike the others, shows nothing
+/// rather than a "no responsory" label (see compline_office_pdf.dart).
+List<pw.Widget> pdfReadingAndResponsorySection(
+  Reading? reading,
+  String? responsory,
+  PdfFonts fonts, {
+  String? responsoryFallback,
+}) {
+  final widgets = <pw.Widget>[
+    pdfSectionTitle(liturgyLabels['word_of_god'] ?? 'Parole de Dieu', fonts),
+  ];
+  if ((reading?.biblicalReference ?? '').isNotEmpty) {
+    widgets.add(pdfBiblicalReference(reading!.biblicalReference!, fonts));
+  }
+  if ((reading?.content ?? '').isNotEmpty) {
+    widgets.addAll(
+        yamlTextPdfWidgets(YamlTextParser.parseText(reading!.content!), fonts));
+  }
+  widgets.add(pdfSectionTitle(liturgyLabels['responsory'] ?? 'Répons', fonts));
+  widgets.addAll(yamlTextPdfWidgets(
+      YamlTextParser.parseText(responsory ?? responsoryFallback ?? ''), fonts,
+      useSymbolColumn: true));
+  return widgets;
+}
+
+/// The office's final oration, then its blessing text (looked up by
+/// [blessingContentKey], e.g. 'officeBenediction'/'shortBlessing'/
+/// 'complineConclusion') — shared by every hour. [blessingFallback]
+/// defaults to [blessingContentKey] itself, like every caller but Compline,
+/// which falls back to nothing (see compline_office_pdf.dart).
+List<pw.Widget> pdfOrationAndBlessingSection(
+  List<String>? orations,
+  String blessingContentKey,
+  PdfFonts fonts, {
+  String? blessingFallback,
+}) {
+  return [
+    pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts),
+    ...pdfOrations(orations, fonts),
+    pdfSectionTitle(liturgyLabels['blessing'] ?? 'Bénédiction', fonts),
+    ...yamlTextPdfWidgets(
+        YamlTextParser.parseText(liturgyLabels[blessingContentKey] ??
+            (blessingFallback ?? blessingContentKey)),
+        fonts,
+        useSymbolColumn: true),
+  ];
+}
+
+/// The evangelic canticle (Benedictus/Magnificat/Nunc dimittis): title,
+/// reference, antiphons before and after, its chant-tone score (when
+/// [svgData] is given — Compline has none, unlike Lauds/Vespers, see
+/// compline_office_pdf.dart) and its text in [canticleLanguage].
+/// [fallbackTitle] is used only while there's no canticle to pick a title
+/// from; Compline passes its own ('Cantique de Siméon'), the others the
+/// generic 'Cantique'.
+List<pw.Widget> pdfEvangelicCanticleSection(
+  Psalm? rawCanticle,
+  CanticleLanguage canticleLanguage,
+  Map<String, List<String>> antiphons,
+  PdfFonts fonts, {
+  List<String>? svgData,
+  String? fallbackTitle,
+}) {
+  final canticle = rawCanticle == null
+      ? null
+      : displayCanticleFor(rawCanticle, canticleLanguage);
+  final widgets = <pw.Widget>[
+    pdfSectionTitle(canticle?.title ?? fallbackTitle ?? 'Cantique', fonts),
+  ];
+  if (canticle == null) {
+    widgets.add(pdfItalicNote(
+        liturgyLabels['no-canticle'] ?? 'Pas de cantique', fonts));
+    return widgets;
+  }
+  if ((canticle.biblicalReference ?? '').isNotEmpty) {
+    widgets.add(pdfBiblicalReference(canticle.biblicalReference!, fonts));
+  }
+  widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
+  if (svgData != null) widgets.addAll(pdfPsalmTones(svgData, fonts));
+  if (canticle.content.isNotEmpty) {
+    widgets.addAll(
+        psalmPdfWidgets(PsalmParser.parseContent(canticle.content), fonts));
+  }
+  if (antiphons.isNotEmpty) {
+    widgets.add(pw.SizedBox(height: 10));
+    widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
+  }
+  return widgets;
+}
+
+/// The psalmody: a title, then each psalm with its own title, optional
+/// subtitle and biblical reference, antiphons before and after, its
+/// chant-tone score (when loaded) and its text — the shared shape behind
+/// every office's own psalmody loop. [closingVerseAfterIndex]/[closingVerse]
+/// is the Office of Readings' own closing verse, attached after the 3rd
+/// psalm among the ones actually rendered (see readings_office_pdf.dart).
+List<pw.Widget> pdfPsalmodySection(
+  List<PsalmEntry>? psalmody,
+  PdfFonts fonts, {
+  bool filterNullPsalm = true,
+  bool showSubtitle = false,
+  bool showBiblicalReference = false,
+  int? closingVerseAfterIndex,
+  String? closingVerse,
+}) {
+  final widgets = <pw.Widget>[
+    pdfSectionTitle(liturgyLabels['psalmody'] ?? 'Psalmodie', fonts),
+  ];
+  final entries = (psalmody ?? const <PsalmEntry>[])
+      .where((p) => !filterNullPsalm || p.psalm != null)
+      .toList();
+  for (var i = 0; i < entries.length; i++) {
+    final entry = entries[i];
+    final psalm = entry.psalmData;
+    final antiphons = entry.antiphon ?? const <String>[];
+    widgets.add(
+        pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm ?? ''), fonts));
+    if (showSubtitle && (psalm?.subtitle ?? '').isNotEmpty) {
+      widgets.add(pw.Text(psalm!.subtitle!,
+          style:
+              pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize - 1)));
+    }
+    if (showBiblicalReference && (psalm?.biblicalReference ?? '').isNotEmpty) {
+      widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
+    }
+    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+    widgets.addAll(pdfPsalmTones(entry.svgData, fonts));
+    if ((psalm?.content ?? '').isNotEmpty) {
+      widgets.addAll(
+          psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
+    }
+    if (antiphons.isNotEmpty) {
+      widgets.add(pw.SizedBox(height: 10));
+      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+    }
+    if (closingVerseAfterIndex != null &&
+        i == closingVerseAfterIndex &&
+        (closingVerse ?? '').isNotEmpty) {
+      widgets.add(pw.SizedBox(height: 8));
+      widgets.addAll(yamlTextPdfWidgets(
+          YamlTextParser.parseText(closingVerse!), fonts,
+          useSymbolColumn: true));
+    }
+  }
+  return widgets;
 }

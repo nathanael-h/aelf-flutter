@@ -3,19 +3,12 @@ import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/assets/libraries/biblical_book_labels.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'package:aelf_flutter/parsers/psalm_parser.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
-import 'package:aelf_flutter/pdf/pdf_theme.dart';
-import 'package:aelf_flutter/pdf/psalm_pdf.dart';
-import 'package:aelf_flutter/pdf/psalm_tone_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
-    show getPsalmDisplayTitle, officeAdditionalInfo;
-
-pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
-    style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
+    show officeAdditionalInfo;
 
 /// Assembles the Office of Readings exactly as currently displayed — every
 /// section in the same order as its scroll view (see
@@ -40,8 +33,6 @@ List<pw.Widget> buildReadingsOfficeContent({
 }) {
   final additionalInfo =
       officeAdditionalInfo(definition.liturgicalTime, calendar, date);
-  final isLent = definition.liturgicalTime == 'lent' ||
-      definition.liturgicalTime == 'holyweek';
 
   final widgets = <pw.Widget>[
     pdfOfficeHeader(
@@ -54,66 +45,25 @@ List<pw.Widget> buildReadingsOfficeContent({
     ),
   ];
 
-  widgets.add(pdfSectionTitle(liturgyLabels['introduction'], fonts));
-  widgets.addAll(yamlTextPdfWidgets(
-      YamlTextParser.parseText(isLent
-          ? (liturgyLabels['officeIntroductionLent'] ?? '')
-          : (liturgyLabels['officeIntroduction'] ?? '')),
-      fonts,
-      useSymbolColumn: true));
+  widgets.addAll(pdfIntroductionSection(definition.liturgicalTime, fonts));
 
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _ReadingsViewState's own _selectedHymnIndex).
-  widgets.add(pdfSectionTitle(liturgyLabels['hymns'] ?? 'Hymnes', fonts));
-  final hymn = selectedHymnEntry(data.hymn, selectedHymnIndex);
-  final hymnContent = hymn?.hymnData?.content;
-  if (hymnContent != null) {
-    widgets.addAll(yamlTextPdfWidgets(
-        YamlTextParser.parseText(hymnContent), fonts,
-        useSymbolColumn: true));
-  } else {
-    widgets.add(_italicNote(liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts));
-  }
+  widgets.addAll(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
 
   // Psalmody — the closing verse (if any) is attached after the 3rd psalm,
   // among the ones actually rendered (see offline_liturgy_readings_view).
-  widgets.add(pdfSectionTitle(liturgyLabels['psalmody'] ?? 'Psalmodie', fonts));
-  final psalmEntries = (data.psalmody ?? const <PsalmEntry>[])
-      .where((p) => p.psalm != null)
-      .toList();
-  for (var i = 0; i < psalmEntries.length; i++) {
-    final entry = psalmEntries[i];
-    final psalm = entry.psalmData;
-    final antiphons = entry.antiphon ?? const <String>[];
-    widgets
-        .add(pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm!), fonts));
-    if ((psalm?.biblicalReference ?? '').isNotEmpty) {
-      widgets.add(pdfBiblicalReference(psalm!.biblicalReference!, fonts));
-    }
-    widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
-    widgets.addAll(pdfPsalmTones(entry.svgData, fonts));
-    if ((psalm?.content ?? '').isNotEmpty) {
-      widgets.addAll(
-          psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));
-    }
-    if (antiphons.isNotEmpty) {
-      widgets.add(pw.SizedBox(height: 10));
-      widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
-    }
-    if (i == 2 && (data.verse ?? '').isNotEmpty) {
-      widgets.add(pw.SizedBox(height: 8));
-      widgets.addAll(yamlTextPdfWidgets(
-          YamlTextParser.parseText(data.verse!), fonts,
-          useSymbolColumn: true));
-    }
-  }
+  widgets.addAll(pdfPsalmodySection(data.psalmody, fonts,
+      showBiblicalReference: true,
+      closingVerseAfterIndex: 2,
+      closingVerse: data.verse));
 
   // Biblical reading
   final biblicalReading =
       (data.biblicalReading ?? const <BiblicalReading>[]).firstOrNull;
   widgets.add(pdfSectionTitle(liturgyLabels['biblical_reading'], fonts));
   if (biblicalReading == null) {
-    widgets.add(_italicNote(
+    widgets.add(pdfItalicNote(
         liturgyLabels['no-biblical-reading'] ?? 'Pas de lecture biblique',
         fonts));
   } else {
@@ -132,7 +82,7 @@ List<pw.Widget> buildReadingsOfficeContent({
       (data.patristicReading ?? const <PatristicReading>[]).firstOrNull;
   widgets.add(pdfSectionTitle(liturgyLabels['patristic_reading'], fonts));
   if (patristicReading == null) {
-    widgets.add(_italicNote(
+    widgets.add(pdfItalicNote(
         liturgyLabels['no-patristic-reading'] ?? 'Pas de lecture patristique',
         fonts));
   } else {
@@ -156,14 +106,8 @@ List<pw.Widget> buildReadingsOfficeContent({
   }
 
   // Concluding prayer + blessing
-  widgets.add(pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts));
-  widgets.addAll(pdfOrations(data.oration, fonts));
-  widgets.add(pdfSectionTitle(liturgyLabels['blessing'], fonts));
-  widgets.addAll(yamlTextPdfWidgets(
-      YamlTextParser.parseText(
-          liturgyLabels['shortBlessing'] ?? 'shortBlessing'),
-      fonts,
-      useSymbolColumn: true));
+  widgets.addAll(
+      pdfOrationAndBlessingSection(data.oration, 'shortBlessing', fonts));
 
   return widgets;
 }
@@ -183,12 +127,7 @@ List<pw.Widget> _readingWidgets({
     widgets.add(pdfContentTitle(title, fonts));
   }
   if ((subtitle ?? '').isNotEmpty) {
-    widgets.add(pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 2, bottom: 4),
-      child: pw.Text(subtitle!,
-          style:
-              pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize - 1)),
-    ));
+    widgets.add(pdfSubtitle(subtitle!, fonts));
   }
   if ((ref ?? '').isNotEmpty) {
     widgets.add(pdfBiblicalReference(ref!, fonts));

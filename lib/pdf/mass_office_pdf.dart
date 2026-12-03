@@ -15,13 +15,6 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart'
     show AntiphonMarker;
 
-/// Liturgical times during which "Alléluia" is never said — mirrors
-/// offline_liturgy_mass_view.dart's own _noAlleluiaTimes.
-const _noAlleluiaTimes = {'lent', 'holyweek'};
-
-pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
-    style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize));
-
 /// Assembles a Mass exactly as currently displayed — every reading part in
 /// the order and selection already resolved on screen — into one PDF
 /// content list.
@@ -137,7 +130,7 @@ List<pw.Widget> _sequenceWidgets(List<HymnEntry> sequence, PdfFonts fonts) {
       hymn.title.isNotEmpty ? '$baseTitle — ${hymn.title}' : baseTitle;
   return [
     pdfSectionTitle(title, fonts),
-    if ((hymn.author ?? '').isNotEmpty) _italicNote(hymn.author!, fonts),
+    if ((hymn.author ?? '').isNotEmpty) pdfItalicNote(hymn.author!, fonts),
     ...yamlTextPdfWidgets(YamlTextParser.parseText(hymn.content), fonts,
         useSymbolColumn: true),
   ];
@@ -150,13 +143,7 @@ List<pw.Widget> _massAntiphonsWidgets(
     List<MassAntiphon> antiphons, PdfFonts fonts) {
   final widgets = <pw.Widget>[];
   for (var i = 0; i < antiphons.length; i++) {
-    if (i > 0) {
-      widgets.add(pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 8),
-        child: pw.Text('ou',
-            style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize)),
-      ));
-    }
+    if (i > 0) widgets.add(pdfOrSeparator(fonts));
     final content = antiphons[i].content;
     if ((content ?? '').isNotEmpty) {
       widgets.addAll(
@@ -181,13 +168,7 @@ List<pw.Widget> _readingPartWidgets(
   final widgets = <pw.Widget>[];
   final contents = part.partContents;
   for (var i = 0; i < contents.length; i++) {
-    if (i > 0) {
-      widgets.add(pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 8),
-        child: pw.Text('ou',
-            style: pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize)),
-      ));
-    }
+    if (i > 0) widgets.add(pdfOrSeparator(fonts));
     final content = contents[i];
     switch (content) {
       case MassReading r when part.partType == 'ALLELUIA':
@@ -218,12 +199,7 @@ List<pw.Widget> _readingWidgets(MassReading r, String label, PdfFonts fonts) {
   final announcement = readingAnnouncement(r.biblicalRef);
   if (announcement != null) widgets.add(pdfContentTitle(announcement, fonts));
   if ((r.headline ?? '').isNotEmpty) {
-    widgets.add(pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 2, bottom: 4),
-      child: pw.Text(r.headline!,
-          style:
-              pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize - 1)),
-    ));
+    widgets.add(pdfSubtitle(r.headline!, fonts));
   }
   if ((r.biblicalRef ?? '').isNotEmpty) {
     widgets.add(pdfBiblicalReference(r.biblicalRef!, fonts));
@@ -260,7 +236,7 @@ List<pw.Widget> _psalmWidgets(MassPsalm p, String label, PdfFonts fonts) {
 
 List<pw.Widget> _acclamationWidgets(MassReading acclamation, String? title,
     String? liturgicalTime, PdfFonts fonts) {
-  final suppressAlleluia = _noAlleluiaTimes.contains(liturgicalTime);
+  final suppressAlleluia = isLentOrHolyWeek(liturgicalTime);
   final content = acclamation.content;
   final lines = [
     if (!suppressAlleluia) '[rubric]Alléluia, alléluia.[/rubric]',
@@ -279,7 +255,7 @@ List<pw.Widget> _acclamationWidgets(MassReading acclamation, String? title,
 
 List<pw.Widget> _gospelWidgets(
     MassGospel g, String label, String? liturgicalTime, PdfFonts fonts) {
-  final suppressAlleluia = _noAlleluiaTimes.contains(liturgicalTime);
+  final suppressAlleluia = isLentOrHolyWeek(liturgicalTime);
   final acclamation = g.acclamationAntiphon;
   final lines = [
     if (!suppressAlleluia) '[rubric]Alléluia, alléluia.[/rubric]',
@@ -300,12 +276,7 @@ List<pw.Widget> _gospelWidgets(
 
   widgets.add(pdfSectionTitle(label, fonts));
   if ((g.headline ?? '').isNotEmpty) {
-    widgets.add(pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 2, bottom: 4),
-      child: pw.Text(g.headline!,
-          style:
-              pw.TextStyle(font: fonts.italic, fontSize: pdfBodyFontSize - 1)),
-    ));
+    widgets.add(pdfSubtitle(g.headline!, fonts));
   }
   if ((g.biblicalRef ?? '').isNotEmpty) {
     widgets.add(pdfBiblicalReference(g.biblicalRef!, fonts));

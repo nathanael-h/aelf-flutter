@@ -23,3 +23,12 @@ final pw.EdgeInsets pdfPageMargin =
 /// (see psalm_tone_pdf.dart), so a wide score never overflows the page.
 final double pdfContentWidth =
     PdfPageFormat.a4.width - pdfPageMargin.left - pdfPageMargin.right;
+
+/// Liturgical times whose office introduction (and, for Mass, the Alléluia)
+/// differ: Lent and Holy Week. Shared by every office's own introduction
+/// (see office_pdf_widgets.dart's pdfIntroductionSection) and Mass's own
+/// Alléluia suppression (mass_office_pdf.dart).
+const Set<String> lentOrHolyWeekTimes = {'lent', 'holyweek'};
+
+bool isLentOrHolyWeek(String? liturgicalTime) =>
+    lentOrHolyWeekTimes.contains(liturgicalTime);
