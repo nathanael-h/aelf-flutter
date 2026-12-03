@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'package:aelf_flutter/pdf/vespers_office_pdf.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 
 /// buildVespersOfficeContent assembles every section of Vespers, in the same
 /// order as its scroll view (offline_liturgy_vespers_view.dart's
@@ -68,6 +69,7 @@ void main() {
       data: vespers(),
       calendar: Calendar(),
       ourFatherContent: 'Notre Père, qui es aux cieux.',
+      canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -90,11 +92,29 @@ void main() {
       data: data,
       calendar: Calendar(),
       ourFatherContent: 'Notre Père, qui es aux cieux.',
+      canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test('the Magnificat renders for every canticleLanguage', () {
+    for (final language in CanticleLanguage.values) {
+      final content = buildVespersOfficeContent(
+        definition: definition(),
+        data: vespers(),
+        calendar: Calendar(),
+        ourFatherContent: 'Notre Père, qui es aux cieux.',
+        canticleLanguage: language,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: '$language');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: '$language');
+    }
   });
 }

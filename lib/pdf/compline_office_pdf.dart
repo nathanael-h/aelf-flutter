@@ -9,6 +9,7 @@ import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
     show getPsalmDisplayTitle, officeAdditionalInfo;
 
@@ -18,11 +19,14 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// Assembles Compline (Night Prayer) exactly as currently displayed — every
 /// section in the same order as its scroll view (see
 /// offline_liturgy_compline_view.dart's _buildScrollView) — into one PDF
-/// content list.
+/// content list. [canticleLanguage] (the Nunc dimittis' language) is
+/// currently selected in the app's settings (LiturgyState), since the
+/// office data itself doesn't carry it.
 List<pw.Widget> buildComplineOfficeContent({
   required ComplineDefinition definition,
   required Compline data,
   required Calendar calendar,
+  required CanticleLanguage canticleLanguage,
   required PdfFonts fonts,
 }) {
   // An eve Compline's own date is already tomorrow's (see
@@ -124,7 +128,10 @@ List<pw.Widget> buildComplineOfficeContent({
       useSymbolColumn: true));
 
   // Evangelic canticle (Nunc dimittis)
-  final canticle = data.evangelicCanticle;
+  final rawCanticle = data.evangelicCanticle;
+  final canticle = rawCanticle == null
+      ? null
+      : displayCanticleFor(rawCanticle, canticleLanguage);
   widgets.add(pdfSectionTitle(
       canticle?.title ?? liturgyLabels['simeon_canticle'], fonts));
   if (canticle == null) {

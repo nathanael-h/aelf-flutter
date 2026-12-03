@@ -9,6 +9,7 @@ import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
     show getPsalmDisplayTitle, officeAdditionalInfo;
 
@@ -20,10 +21,11 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// MorningOfficeDisplay._buildScrollView) — into one PDF content list.
 ///
 /// [selectedInvitatoryPsalmIndex] is the invitatory psalm variant currently
-/// chosen on screen; [ourFatherContent] is the Our Father text currently
-/// selected in the app's settings (LiturgyState), since the office data
-/// itself doesn't carry it. The psalm-tone chant notation (SVG) shown on
-/// screen is not reproduced in the PDF (text export only).
+/// chosen on screen; [ourFatherContent] is the Our Father text and
+/// [canticleLanguage] the Benedictus' language, both currently selected in
+/// the app's settings (LiturgyState), since the office data itself doesn't
+/// carry them. The psalm-tone chant notation (SVG) shown on screen is not
+/// reproduced in the PDF (text export only).
 List<pw.Widget> buildMorningOfficeContent({
   required CelebrationContext definition,
   required Morning data,
@@ -31,6 +33,7 @@ List<pw.Widget> buildMorningOfficeContent({
   required DateTime date,
   required int selectedInvitatoryPsalmIndex,
   required String ourFatherContent,
+  required CanticleLanguage canticleLanguage,
   required PdfFonts fonts,
 }) {
   final additionalInfo =
@@ -146,7 +149,10 @@ List<pw.Widget> buildMorningOfficeContent({
       useSymbolColumn: true));
 
   // Evangelic canticle (Benedictus)
-  final canticle = data.evangelicCanticle;
+  final rawCanticle = data.evangelicCanticle;
+  final canticle = rawCanticle == null
+      ? null
+      : displayCanticleFor(rawCanticle, canticleLanguage);
   widgets.add(pdfSectionTitle(canticle?.title ?? 'Cantique', fonts));
   if (canticle == null) {
     widgets.add(

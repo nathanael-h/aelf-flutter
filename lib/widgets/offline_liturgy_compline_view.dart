@@ -184,18 +184,21 @@ class ComplineOfficeDisplay extends StatelessWidget {
               ],
             ),
           );
-    return PdfExportRegistrar(export: _exportPdf, child: content);
+    return PdfExportRegistrar(
+        export: () => _exportPdf(context), child: content);
   }
 
   /// Exports Compline exactly as currently displayed to a PDF, then opens
   /// the OS share sheet — see buildComplineOfficeContent for what's covered.
-  Future<void> _exportPdf() async {
+  Future<void> _exportPdf(BuildContext context) async {
     final definition = complineDefinitionsList[selectedKey]!;
+    final canticleLanguage = context.read<LiturgyState>().canticleLanguage;
     final fonts = await PdfFonts.load();
     final content = buildComplineOfficeContent(
       definition: definition,
       data: compline,
       calendar: calendar,
+      canticleLanguage: canticleLanguage,
       fonts: fonts,
     );
     await shareOfficePdf(content, 'complies.pdf');

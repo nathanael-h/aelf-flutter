@@ -9,6 +9,7 @@ import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
     show getPsalmDisplayTitle, officeAdditionalInfo;
 
@@ -21,12 +22,15 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// content list. Structurally the same as Lauds minus the invitatory (see
 /// morning_office_pdf.dart) since both share the HourPrayer data shape. The
 /// psalm-tone chant notation shown on screen is not reproduced (text export
-/// only).
+/// only). [ourFatherContent] and [canticleLanguage] (the Magnificat's
+/// language) are both currently selected in the app's settings
+/// (LiturgyState), since the office data itself doesn't carry them.
 List<pw.Widget> buildVespersOfficeContent({
   required CelebrationContext definition,
   required Vespers data,
   required Calendar calendar,
   required String ourFatherContent,
+  required CanticleLanguage canticleLanguage,
   required PdfFonts fonts,
 }) {
   // First Vespers' own definition date is already tomorrow's (see
@@ -119,7 +123,10 @@ List<pw.Widget> buildVespersOfficeContent({
       useSymbolColumn: true));
 
   // Evangelic canticle (Magnificat)
-  final canticle = data.evangelicCanticle;
+  final rawCanticle = data.evangelicCanticle;
+  final canticle = rawCanticle == null
+      ? null
+      : displayCanticleFor(rawCanticle, canticleLanguage);
   widgets.add(pdfSectionTitle(canticle?.title ?? 'Cantique', fonts));
   if (canticle == null) {
     widgets.add(

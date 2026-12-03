@@ -92,7 +92,13 @@ The load-bearing ones:
   (`pdfAntiphonsFrame`/`pdfEvangelicAntiphonsFrame`) against
   `AntiphonWidget`/`evangelic_canticle_display.dart`'s own marker logic
   (single/first/second/third, or yearA/B/C for an evangelic canticle),
-  the same round-trip way.
+  the same round-trip way. It also unit-tests `displayCanticleFor` — the
+  Benedictus/Magnificat/Nunc dimittis' Latin/Greek variant picked for
+  `LiturgyState.canticleLanguage`, the same way
+  `evangelic_canticle_display.dart`'s `_displayPsalm` does — directly
+  against the expected title/content, since the office-level tests below
+  only prove each language renders without throwing, not which text came
+  out.
   `morning_office_pdf_test.dart`, `mass_office_pdf_test.dart`,
   `vespers_office_pdf_test.dart`, `compline_office_pdf_test.dart`,
   `middle_of_day_office_pdf_test.dart` and `readings_office_pdf_test.dart`

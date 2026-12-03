@@ -207,14 +207,16 @@ class VespersOfficeDisplay extends StatelessWidget {
   /// included) to a PDF, then opens the OS share sheet — see
   /// buildVespersOfficeContent for what's covered.
   Future<void> _exportPdf(BuildContext context) async {
-    final ourFatherContent =
-        context.read<LiturgyState>().displayedOurFather.content;
+    final liturgyState = context.read<LiturgyState>();
+    final ourFatherContent = liturgyState.displayedOurFather.content;
+    final canticleLanguage = liturgyState.canticleLanguage;
     final fonts = await PdfFonts.load();
     final content = buildVespersOfficeContent(
       definition: vespersDefinition,
       data: vespersData,
       calendar: calendar,
       ourFatherContent: ourFatherContent,
+      canticleLanguage: canticleLanguage,
       fonts: fonts,
     );
     await shareOfficePdf(content, 'vepres.pdf');

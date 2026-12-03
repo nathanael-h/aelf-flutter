@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'package:aelf_flutter/pdf/compline_office_pdf.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 
 /// buildComplineOfficeContent assembles every section of Compline, in the
 /// same order as its scroll view (offline_liturgy_compline_view.dart's
@@ -76,6 +77,7 @@ void main() {
       definition: definition(),
       data: compline(),
       calendar: Calendar(),
+      canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -97,11 +99,28 @@ void main() {
       definition: definition(),
       data: data,
       calendar: Calendar(),
+      canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test('the Nunc dimittis renders for every canticleLanguage', () {
+    for (final language in CanticleLanguage.values) {
+      final content = buildComplineOfficeContent(
+        definition: definition(),
+        data: compline(),
+        calendar: Calendar(),
+        canticleLanguage: language,
+        fonts: fonts,
+      );
+      expect(content, isNotEmpty, reason: '$language');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: '$language');
+    }
   });
 }

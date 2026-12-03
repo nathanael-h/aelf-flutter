@@ -1,3 +1,4 @@
+import 'package:offline_liturgy/classes/psalms_class.dart' show Psalm;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -5,6 +6,7 @@ import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart'
     show AntiphonMarker;
 
@@ -321,4 +323,23 @@ List<pw.Widget> pdfOrations(
         textAlign: textAlign));
   }
   return widgets;
+}
+
+/// The evangelic canticle (Benedictus/Magnificat/Nunc dimittis) variant to
+/// actually export for [language] — the PDF counterpart of
+/// evangelic_canticle_display.dart's _displayPsalm. Falls back to [canticle]
+/// itself when it has no variant for that language, same as on screen.
+/// Choosing Latin renders fine (plain Latin-script text); choosing Greek
+/// still hits the font-fidelity gap already documented for Hebrew/Greek
+/// (no dedicated font embedded, no GPOS mark positioning) — this only fixes
+/// which text is exported, not that separate limitation.
+Psalm displayCanticleFor(Psalm canticle, CanticleLanguage language) {
+  switch (language) {
+    case CanticleLanguage.latin:
+      return canticle.latin ?? canticle;
+    case CanticleLanguage.greek:
+      return canticle.greek ?? canticle;
+    case CanticleLanguage.french:
+      return canticle;
+  }
 }

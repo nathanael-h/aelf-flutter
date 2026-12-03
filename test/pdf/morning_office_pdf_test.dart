@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'package:aelf_flutter/pdf/morning_office_pdf.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 
 /// buildMorningOfficeContent assembles every section of Lauds, in the same
 /// order as its scroll view (offline_liturgy_morning_view.dart's
@@ -61,6 +62,9 @@ void main() {
       evangelicCanticle: const Psalm(
         title: 'Cantique de Zacharie',
         content: "{68}Béni soit le Seigneur *\nDieu d'Israël.",
+        latin: Psalm(title: 'Benedictus', content: '{68}Benedictus Dominus.'),
+        greek:
+            Psalm(title: 'Εὐλογητός', content: '{68}Εὐλογητὸς Κύριος ὁ Θεὸς.'),
       ),
       intercession:
           const Intercession(content: 'Dieu notre Père, nous te louons.'),
@@ -77,6 +81,7 @@ void main() {
       date: date,
       selectedInvitatoryPsalmIndex: 0,
       ourFatherContent: 'Notre Père, qui es aux cieux.',
+      canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
@@ -100,11 +105,36 @@ void main() {
       date: date,
       selectedInvitatoryPsalmIndex: 0,
       ourFatherContent: 'Notre Père, qui es aux cieux.',
+      canticleLanguage: CanticleLanguage.french,
       fonts: fonts,
     );
     expect(content, isNotEmpty);
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
+  });
+
+  test(
+      'the Benedictus follows canticleLanguage (Latin/Greek variant, like '
+      'evangelic_canticle_display.dart\'s _displayPsalm)', () {
+    List<pw.Widget> contentFor(CanticleLanguage language) =>
+        buildMorningOfficeContent(
+          definition: definition(),
+          data: morning(),
+          calendar: Calendar(),
+          date: date,
+          selectedInvitatoryPsalmIndex: 0,
+          ourFatherContent: 'Notre Père, qui es aux cieux.',
+          canticleLanguage: language,
+          fonts: fonts,
+        );
+
+    for (final language in CanticleLanguage.values) {
+      final content = contentFor(language);
+      expect(content, isNotEmpty, reason: '$language');
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(build: (context) => content));
+      expect(doc.save(), completes, reason: '$language');
+    }
   });
 }

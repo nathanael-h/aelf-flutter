@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:offline_liturgy/classes/psalms_class.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart';
 import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 
 /// pdfAntiphonsFrame/pdfEvangelicAntiphonsFrame pick the A/ marker the same
 /// way AntiphonWidget/evangelic_canticle_display.dart's _buildAntiphonBlock
@@ -85,6 +87,40 @@ void main() {
       ];
       await expectRendersFine(
           [for (final m in markers) pdfAntiphonMarker(m, fonts)]);
+    });
+  });
+
+  group('displayCanticleFor', () {
+    const canticle = Psalm(
+      title: 'Cantique de Zacharie',
+      content: 'Béni soit le Seigneur.',
+      latin: Psalm(title: 'Benedictus', content: 'Benedictus Dominus.'),
+      greek: Psalm(title: 'Εὐλογητός', content: 'Εὐλογητὸς Κύριος.'),
+    );
+
+    test('french returns the canticle itself', () {
+      expect(displayCanticleFor(canticle, CanticleLanguage.french),
+          same(canticle));
+    });
+
+    test('latin returns its Latin variant', () {
+      final result = displayCanticleFor(canticle, CanticleLanguage.latin);
+      expect(result.title, 'Benedictus');
+      expect(result.content, 'Benedictus Dominus.');
+    });
+
+    test('greek returns its Greek variant', () {
+      final result = displayCanticleFor(canticle, CanticleLanguage.greek);
+      expect(result.title, 'Εὐλογητός');
+      expect(result.content, 'Εὐλογητὸς Κύριος.');
+    });
+
+    test('falls back to the canticle itself when a variant is missing', () {
+      const noVariants = Psalm(title: 'Cantique', content: 'Texte.');
+      expect(displayCanticleFor(noVariants, CanticleLanguage.latin),
+          same(noVariants));
+      expect(displayCanticleFor(noVariants, CanticleLanguage.greek),
+          same(noVariants));
     });
   });
 }

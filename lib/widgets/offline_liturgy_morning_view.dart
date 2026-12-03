@@ -225,8 +225,9 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
   /// sheet — see buildMorningOfficeContent for what's covered. Registered
   /// with PdfExportState so the app bar's "Partager" button can trigger it.
   Future<void> _exportPdf() async {
-    final ourFatherContent =
-        context.read<LiturgyState>().displayedOurFather.content;
+    final liturgyState = context.read<LiturgyState>();
+    final ourFatherContent = liturgyState.displayedOurFather.content;
+    final canticleLanguage = liturgyState.canticleLanguage;
     final definition = widget.morningDefinition;
     final data = widget.morningData;
     final calendar = widget.calendar;
@@ -241,6 +242,7 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
       date: date,
       selectedInvitatoryPsalmIndex: selectedIndex,
       ourFatherContent: ourFatherContent,
+      canticleLanguage: canticleLanguage,
       fonts: fonts,
     );
     await shareOfficePdf(content, 'laudes.pdf');
