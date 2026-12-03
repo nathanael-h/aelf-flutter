@@ -216,7 +216,7 @@ class ReadingsOfficeDisplay extends StatelessWidget {
       selectedHymnIndex: selectedHymnIndex,
       fonts: fonts,
     );
-    await shareOfficePdf(content, 'lectures.pdf');
+    await shareOfficePdf(content, officePdfTitle('Office des lectures', date));
   }
 
   Widget _buildScrollView(BuildContext context) {

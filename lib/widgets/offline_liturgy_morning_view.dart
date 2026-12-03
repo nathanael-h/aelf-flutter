@@ -233,7 +233,7 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
       canticleLanguage: canticleLanguage,
       fonts: fonts,
     );
-    await shareOfficePdf(content, 'laudes.pdf');
+    await shareOfficePdf(content, officePdfTitle('Laudes', date));
   }
 
   Widget _buildScrollView(BuildContext context) {

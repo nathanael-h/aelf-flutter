@@ -236,7 +236,7 @@ class _OfficeDisplay extends StatelessWidget {
       date: date,
       fonts: fonts,
     );
-    await shareOfficePdf(content, '${officeName.toLowerCase()}.pdf');
+    await shareOfficePdf(content, officePdfTitle(officeName, date));
   }
 
   Widget _buildScrollView(BuildContext context) {

@@ -388,7 +388,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
       shortFormParts: shortFormParts,
       fonts: fonts,
     );
-    await shareOfficePdf(content, 'messe.pdf');
+    await shareOfficePdf(content, officePdfTitle('Messe', date));
   }
 
   int _calculateTabCount() {

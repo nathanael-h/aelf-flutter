@@ -229,7 +229,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
       selectedMarialHymnIndex: selectedMarialHymnIndex,
       fonts: fonts,
     );
-    await shareOfficePdf(content, 'complies.pdf');
+    await shareOfficePdf(
+        content, officePdfTitle('Complies', definition.context.date));
   }
 
   Widget _buildScrollView(BuildContext context) {
