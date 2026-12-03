@@ -4,9 +4,10 @@ import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/utils/svg_preprocessor.dart';
 
-/// Scores are drawn this much larger than their natural size, matching
-/// PsalmToneWidget's own _svgScale, as long as they still fit the page.
-const double _svgScale = 1.1;
+/// Scores are drawn at this fraction of their natural size — 25% smaller
+/// than PsalmToneWidget's own _svgScale (1.1), since a page is read at
+/// arm's length rather than zoomed like the screen.
+const double _svgScale = 0.825;
 
 double? _naturalWidth(String svg) {
   final widthMatch = RegExp(r'<svg[^>]*\swidth="([0-9.]+)"').firstMatch(svg);
@@ -34,9 +35,9 @@ pw.Font? _toneFont(PdfFonts fonts, String fontFamily, _, String fontWeight) {
 
 /// Renders one psalm-tone chant score, preprocessed the same way as
 /// PsalmToneWidget does on screen (see svg_preprocessor.dart) — a PDF page
-/// has no dark mode, so it always uses the light theme's colours. Scaled
-/// like PsalmToneWidget's own _svgScale and capped to [pdfContentWidth] so a
-/// wide score never overflows the page.
+/// has no dark mode, so it always uses the light theme's colours. Scaled by
+/// [_svgScale] and capped to [pdfContentWidth] so a wide score never
+/// overflows the page.
 pw.Widget pdfPsalmTone(String svg, PdfFonts fonts) {
   final processed = preprocessPsalmSvg(
     svg,
