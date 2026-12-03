@@ -54,8 +54,9 @@ test/
                  about popup (latest changelog entry as « Nouvelle version »)
   data/          appSections integrity
   pdf/           PDF export: YamlTextParser/PsalmParser → package:pdf
-                 renderers, and the per-office content assemblers (Mass,
-                 Lauds, Vespers, Compline, Tierce/Sexte/None, Readings)
+                 renderers, psalm-tone SVG scores, and the per-office content
+                 assemblers (Mass, Lauds, Vespers, Compline,
+                 Tierce/Sexte/None, Readings)
 ```
 
 The load-bearing ones:
@@ -99,10 +100,23 @@ The load-bearing ones:
   against the expected title/content, since the office-level tests below
   only prove each language renders without throwing, not which text came
   out.
+  `psalm_tone_pdf_test.dart` checks `pdfPsalmTone`/`pdfPsalmTones` against a
+  score shaped like a real `assets/svg/psalm-tones/*.svg` file (a `<style>`
+  element, a bold red mediant mark using the antiphon-red
+  `color="rgba(...)"` notation, an embedded MIDI `<metadata>` block) the
+  same round-trip way, so a font-lookup or XML regression throws here
+  rather than only in a shared PDF.
   `morning_office_pdf_test.dart`, `mass_office_pdf_test.dart`,
   `vespers_office_pdf_test.dart`, `compline_office_pdf_test.dart`,
   `middle_of_day_office_pdf_test.dart` and `readings_office_pdf_test.dart`
-  each assemble a representative office end to end the same way.
+  each assemble a representative office end to end the same way, including
+  a psalm-tone score on a psalmody entry (and, for Lauds/Vespers, on the
+  invitatory and the canticle) to prove `buildXxxOfficeContent` wires
+  `PsalmEntry.svgData`/`Invitatory.psalmsSvgData`/`HourPrayer.canticleSvgData`
+  in at the same place `PsalmToneWidget` occupies on screen — present only
+  when the app's `psalmTones` setting loaded them, which today is only ever
+  true for Lauds and Vespers (see `CelebrationContext.psalmTones` in
+  `offline_liturgy`).
 
   Two deliberate simplifications from "exactly what's displayed," both
   documented inline at every call site that has them (search `firstOrNull`

@@ -29,8 +29,10 @@ pw.Widget _italicNote(String text, PdfFonts fonts) => pw.Text(text,
 /// [displayedParts] and [shortFormParts] are the Mass view's own
 /// _MassOfficeDisplayState.​_displayedParts/_shortFormParts: the reading
 /// parts reduced to whichever alternative is currently selected on screen,
-/// and their forme-brève projections where offered. The psalm-tone chant
-/// notation shown on screen is not reproduced in the PDF (text export only).
+/// and their forme-brève projections where offered. The responsorial psalm
+/// has no psalm-tone chant notation on screen either (unlike Lauds/Vespers'
+/// psalmody — see morning_office_pdf.dart), so there is none to reproduce
+/// here.
 List<pw.Widget> buildMassOfficeContent({
   required CelebrationContext definition,
   required Mass data,
