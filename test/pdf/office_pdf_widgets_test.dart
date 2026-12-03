@@ -49,6 +49,21 @@ void main() {
     });
   });
 
+  group('pdfAntiphonFrame', () {
+    test(
+        'frames with a separator above and below, not a bordered box '
+        '(AntiphonFrame has no box on screen — see antiphon_frame.dart)',
+        () async {
+      final framed = pdfAntiphonFrame([pw.Text('Texte.')]) as pw.Column;
+      expect(framed.children, hasLength(5));
+      // A separator (Center > Row of hairlines + diamond), not a Container
+      // with a BoxDecoration border.
+      expect(framed.children.first, isA<pw.Center>());
+      expect(framed.children.last, isA<pw.Center>());
+      await expectRendersFine([framed]);
+    });
+  });
+
   group('pdfEvangelicAntiphonsFrame', () {
     test('a single common antiphon renders (single marker)', () async {
       await expectRendersFine(pdfEvangelicAntiphonsFrame({

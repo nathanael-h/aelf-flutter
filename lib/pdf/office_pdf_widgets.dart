@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/classes/office_elements_class.dart'
     show HymnEntry, PsalmEntry, Reading;
@@ -169,19 +171,50 @@ pw.Widget pdfOfficeHeader({
       crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: children);
 }
 
-/// A bordered box holding one or several antiphons/chorus lines — the PDF
-/// counterpart of AntiphonFrame.
-pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
-  return pw.Container(
-    width: double.infinity,
-    padding: const pw.EdgeInsets.all(8),
-    margin: const pw.EdgeInsets.symmetric(vertical: 4),
-    decoration: pw.BoxDecoration(
-      border: pw.Border.all(color: PdfColors.grey400),
-      borderRadius: pw.BorderRadius.circular(6),
+/// Light ornament of two short hairlines flanking a small diamond, the PDF
+/// counterpart of AntiphonSeparator (antiphon_frame.dart):
+/// ───── ◆ ─────
+pw.Widget _pdfAntiphonSeparator() {
+  const lineWidth = 25.0;
+  const lineThickness = 0.7;
+  const diamondSize = 4.0;
+  const diamondGap = 6.0;
+  final color = PdfColor(pdfLiturgicalRed.red, pdfLiturgicalRed.green,
+      pdfLiturgicalRed.blue, 0.65);
+  final line =
+      pw.Container(width: lineWidth, height: lineThickness, color: color);
+  return pw.Center(
+    child: pw.Row(
+      mainAxisSize: pw.MainAxisSize.min,
+      children: [
+        line,
+        pw.SizedBox(width: diamondGap),
+        pw.Transform.rotate(
+          angle: math.pi / 4,
+          child: pw.Container(
+              width: diamondSize, height: diamondSize, color: color),
+        ),
+        pw.SizedBox(width: diamondGap),
+        line,
+      ],
     ),
-    child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start, children: children),
+  );
+}
+
+/// One or several antiphons/chorus lines framed by an [_pdfAntiphonSeparator]
+/// above and below — the PDF counterpart of AntiphonFrame.
+pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
+  const gap = 4.0;
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    children: [
+      _pdfAntiphonSeparator(),
+      pw.SizedBox(height: gap),
+      pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start, children: children),
+      pw.SizedBox(height: gap),
+      _pdfAntiphonSeparator(),
+    ],
   );
 }
 
