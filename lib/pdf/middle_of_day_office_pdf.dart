@@ -7,6 +7,7 @@ import 'package:aelf_flutter/pdf/office_pdf_widgets.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
+import 'package:aelf_flutter/pdf/psalm_tone_pdf.dart';
 import 'package:aelf_flutter/parsers/psalm_parser.dart';
 import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart'
@@ -81,6 +82,7 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
     widgets
         .add(pdfSectionTitle(getPsalmDisplayTitle(psalm, entry.psalm!), fonts));
     widgets.addAll(pdfAntiphonsFrame(antiphons, fonts));
+    widgets.addAll(pdfPsalmTones(entry.svgData, fonts));
     if ((psalm?.content ?? '').isNotEmpty) {
       widgets.addAll(
           psalmPdfWidgets(PsalmParser.parseContent(psalm!.content), fonts));

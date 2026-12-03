@@ -11,6 +11,15 @@ import 'package:aelf_flutter/states/liturgyState.dart' show CanticleLanguage;
 /// buildComplineOfficeContent assembles every section of Compline, in the
 /// same order as its scroll view (offline_liturgy_compline_view.dart's
 /// _buildScrollView), into PDF content.
+
+/// A minimal psalm-tone score — pdfPsalmTone's own tests
+/// (psalm_tone_pdf_test.dart) cover its SVG processing in depth; here it
+/// only needs to prove that buildComplineOfficeContent wires it in at all.
+const _toneScore = '<svg xmlns="http://www.w3.org/2000/svg" width="40" '
+    'height="10" viewBox="0 0 40 10" fill="currentColor" '
+    'font-family="Linux Libertine">'
+    '<rect width="1" height="4" x="2" y="2" /></svg>';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -122,5 +131,25 @@ void main() {
       doc.addPage(pw.MultiPage(build: (context) => content));
       expect(doc.save(), completes, reason: '$language');
     }
+  });
+
+  test(
+      'the psalmody psalm-tone score renders when the psalmTones setting '
+      'loaded it', () {
+    final data = compline();
+    data.psalmody!.first.svgData = [_toneScore];
+
+    final content = buildComplineOfficeContent(
+      definition: definition(),
+      data: data,
+      calendar: Calendar(),
+      canticleLanguage: CanticleLanguage.french,
+      fonts: fonts,
+    );
+    expect(content, isNotEmpty);
+
+    final doc = pw.Document();
+    doc.addPage(pw.MultiPage(build: (context) => content));
+    expect(doc.save(), completes);
   });
 }

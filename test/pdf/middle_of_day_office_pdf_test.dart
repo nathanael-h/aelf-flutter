@@ -11,6 +11,16 @@ import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 /// the same order as its scroll view
 /// (offline_liturgy_middle_of_day_view.dart's _buildScrollView) into PDF
 /// content.
+
+/// A minimal psalm-tone score — pdfPsalmTone's own tests
+/// (psalm_tone_pdf_test.dart) cover its SVG processing in depth; here it
+/// only needs to prove that buildMiddleOfDayOfficeContent wires it in at
+/// all.
+const _toneScore = '<svg xmlns="http://www.w3.org/2000/svg" width="40" '
+    'height="10" viewBox="0 0 40 10" fill="currentColor" '
+    'font-family="Linux Libertine">'
+    '<rect width="1" height="4" x="2" y="2" /></svg>';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -109,6 +119,29 @@ void main() {
       fonts: fonts,
     );
     expect(content, isNotEmpty);
+    final doc = pw.Document();
+    doc.addPage(pw.MultiPage(build: (context) => content));
+    expect(doc.save(), completes);
+  });
+
+  test(
+      'the psalmody psalm-tone score renders when the psalmTones setting '
+      'loaded it', () {
+    final entries = psalmody();
+    entries.first.svgData = [_toneScore];
+
+    final content = buildMiddleOfDayOfficeContent(
+      definition: definition(),
+      hymns: hymns(),
+      hourOffice: hourOffice(),
+      psalmody: entries,
+      sharedOration: const ['Oraison commune du milieu du jour.'],
+      calendar: Calendar(),
+      date: date,
+      fonts: fonts,
+    );
+    expect(content, isNotEmpty);
+
     final doc = pw.Document();
     doc.addPage(pw.MultiPage(build: (context) => content));
     expect(doc.save(), completes);
