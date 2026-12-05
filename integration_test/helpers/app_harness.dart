@@ -161,6 +161,11 @@ Future<void> tapSection(WidgetTester tester, String title) async {
   final entry = find.widgetWithText(ListTile, title);
   expect(entry, findsOneWidget, reason: 'no drawer entry named "$title"');
 
+  // The last entries can sit below the fold of a short window (seen on the
+  // macOS VM and arm64 Linux CI): a tap there lands outside the list and
+  // nothing navigates. Scroll the entry into view first.
+  await tester.ensureVisible(entry);
+  await tester.pump();
   await tester.tap(entry);
   await waitForTitle(tester, title);
 }
@@ -177,6 +182,11 @@ Future<void> tapSectionByName(WidgetTester tester, String name) async {
   final entry = find.byKey(ValueKey(drawerSectionKey(name)));
   expect(entry, findsOneWidget, reason: 'no drawer entry for section "$name"');
 
+  // The last entries can sit below the fold of a short window (seen on the
+  // macOS VM and arm64 Linux CI): a tap there lands outside the list and
+  // nothing navigates. Scroll the entry into view first.
+  await tester.ensureVisible(entry);
+  await tester.pump();
   await tester.tap(entry);
   await waitForTitle(tester, sectionTitle(name));
 }

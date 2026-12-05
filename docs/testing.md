@@ -225,7 +225,13 @@ scripts/run_integration_tests.sh                    # everything, on linux
 scripts/run_integration_tests.sh linux              # same, explicit
 scripts/run_integration_tests.sh emulator-5554      # on an Android device
 scripts/run_integration_tests.sh linux integration_test/feature_flag_test.dart
+scripts/run_integration_tests.sh macos integration_test/feature_flag_test.dart
 ```
+
+On macOS with a checkout that has no Apple signing certificate (the CI VMs),
+use `scripts/ci_integration_tests.sh <files>` instead: it switches the Xcode
+project to ad hoc signing, then runs the files on `macos` (on Linux it installs
+the GTK toolchain and runs them on `linux` under Xvfb).
 
 Run one file at a time. `flutter test integration_test -d linux` starts a fresh
 app instance per file and they race for the same debug connection — the script
@@ -271,6 +277,12 @@ The harness also handles the two things that otherwise break every run:
   binding and the integration binding is already installed.
 - It seeds `keyLastVersionInstalled` so the "what's new" dialog does not open;
   its modal barrier swallows every tap. Pass `showWhatsNew: true` to test it.
+
+- `tapSection()` / `tapSectionByName()` scroll the menu entry into view
+  before tapping it. The last entries (Complies, the offline calendar) sit
+  below the fold of a short window — the macOS VMs, arm64 Linux — and a tap
+  there lands outside the list, so the page never changes and the test times
+  out with "the app bar still shows …".
 
 `pumpAndSettle` is unusable here: the app keeps a one-minute periodic timer
 alive, so the frame queue never drains. Use `settle()`, `waitFor()` or
@@ -352,9 +364,17 @@ Add keys where you need reliable targeting.
 `analyze` passes `--no-fatal-infos` because the tree carries pre-existing style
 lints; new warnings and errors still fail the job.
 
-The integration jobs install the GTK toolchain and run the suite under Xvfb on
-a `saas-linux-medium-amd64` runner (apt output goes to `apt.log` and is only
-printed if the install fails).
+Runners: every job runs by default on the self-hosted Mac mini, in a
+throwaway macOS VM (Tart, image `aelf-ios`). The jobs source
+`scripts/ci_flutter_env.sh` to get Flutter on `PATH`, and the integration jobs
+go through `scripts/ci_integration_tests.sh`, which runs the suite on the
+`macos` desktop target there. When the Mac is down, **Run pipeline** with
+`RUNNER=gitlab` sends the same jobs to GitLab's shared Linux runners
+(`saas-linux-small-amd64` / `saas-linux-medium-amd64`), where the integration
+suite runs on `linux` under Xvfb (apt output goes to `apt.log` and is only
+printed if the install fails). A test that only fails on one of the two may
+depend on the platform, the window size or timing. See
+`docs/ci-macos-runner.md`.
 
 ### Test reports
 

@@ -3,8 +3,33 @@ stages:
 - build
 - deploy
 
+# ---------------------------------------------------------------------------
+# Where jobs run: the self-hosted Mac mini by default, GitLab's shared runners
+# on demand (docs/ci-macos-runner.md).
+#
+# - RUNNER=mac (default): every job runs in a throwaway macOS VM (Tart, image
+#   aelf-ios) on the Mac mini, through the project runner tagged aelf/macos.
+# - RUNNER=gitlab: the fallback for when the Mac is down. Start it from
+#   Build > Pipelines > Run pipeline and pick "gitlab": format, analyze, tests
+#   and the APK build then run on GitLab's shared Linux runners. The iOS jobs
+#   need the Mac either way.
+#
+# The jobs read the runner-specific values below (image, tags, integration
+# device), which the first workflow rule overrides for RUNNER=gitlab. Their
+# scripts are the same on both: `. scripts/ci_flutter_env.sh` puts Flutter on
+# PATH (fvm on the Mac, already there in the Linux image).
+# ---------------------------------------------------------------------------
 variables:
   FLUTTER_VERSION: "3.50.1"
+  RUNNER:
+    value: "mac"
+    options:
+    - "mac"
+    - "gitlab"
+    description: "mac: self-hosted Mac mini (Tart VMs). gitlab: GitLab shared Linux runners, when the Mac is down."
+  JOB_IMAGE: "aelf-ios"
+  TAG_SMALL: "aelf"
+  TAG_MEDIUM: "aelf"
 
 # ---------------------------------------------------------------------------
 # One pipeline per commit, on the newest commit only.
@@ -22,6 +47,13 @@ variables:
 # ---------------------------------------------------------------------------
 workflow:
   rules:
+  # RUNNER=gitlab (Run pipeline form, or a project CI/CD variable while the
+  # Mac is down for longer): same pipelines as below, on GitLab's runners.
+  - if: $RUNNER == "gitlab" && ($CI_PIPELINE_SOURCE =~ /^(merge_request_event|web|api|schedule|trigger)$/ || $CI_COMMIT_TAG || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)
+    variables:
+      JOB_IMAGE: "ghcr.io/adrianjagielak/flutter:$FLUTTER_VERSION"
+      TAG_SMALL: "saas-linux-small-amd64"
+      TAG_MEDIUM: "saas-linux-medium-amd64"
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   - if: $CI_COMMIT_TAG
   - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -39,40 +71,39 @@ default:
 # (AELF API) liturgy while the offline liturgy is built behind a feature flag.
 # ---------------------------------------------------------------------------
 
-.linux-flutter:
-  image: ghcr.io/adrianjagielak/flutter:$FLUTTER_VERSION
+.flutter:
+  image: $JOB_IMAGE
   tags:
-  - saas-linux-small-amd64
+  - $TAG_SMALL
+  before_script:
+  - . scripts/ci_flutter_env.sh
+  - flutter pub get
+
+.flutter-test:
+  extends: .flutter
   rules:
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   - if: $CI_COMMIT_BRANCH
 
 format:
-  extends: .linux-flutter
+  extends: .flutter-test
   stage: test
-  before_script:
-  - flutter doctor -v
-  - flutter pub get
   script:
   - echo "Verify the code dart code is formated"
   - dart format --set-exit-if-changed lib
   allow_failure: true
 
 analyze:
-  extends: .linux-flutter
+  extends: .flutter-test
   stage: test
-  before_script:
-  - flutter pub get
   script:
   # Infos are not fatal: the tree carries pre-existing style lints. Warnings
   # and errors are, so new ones cannot land.
   - flutter analyze --no-fatal-infos
 
 unit-test:
-  extends: .linux-flutter
+  extends: .flutter-test
   stage: test
-  before_script:
-  - flutter pub get
   script:
   # `flutter test` through tool/test_runner.dart: app logs are only printed for
   # failing tests, and the results go to a JUnit report GitLab shows in the
@@ -93,36 +124,21 @@ unit-test:
 
 # ---------------------------------------------------------------------------
 # Merge requests and the default branch: the integration suite drives the real
-# app on a Linux desktop build under Xvfb. Slower (a few minutes), so it gates
-# merges rather than every push — but it also runs on a direct push to master,
-# so nothing reaches the default branch untested when a merge request is
-# bypassed.
+# app on a desktop build: macOS on the Mac, Linux under Xvfb on GitLab's
+# runners (scripts/ci_integration_tests.sh picks and prepares the target).
+# Slower (a few minutes), so it gates merges rather than every push — but it
+# also runs on a direct push to master, so nothing reaches the default branch
+# untested when a merge request is bypassed.
 # ---------------------------------------------------------------------------
 
-.integration-test-rules:
+.integration-test:
+  extends: .flutter
+  stage: test
+  tags:
+  - $TAG_MEDIUM
   rules:
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-.integration-test:
-  image: ghcr.io/adrianjagielak/flutter:$FLUTTER_VERSION
-  stage: test
-  tags:
-  - saas-linux-medium-amd64
-  before_script:
-  # Toolchain and GTK headers for `flutter build linux`, plus a virtual display.
-  - apt-get update -qq
-  # lld is required and not pulled in by clang: Flutter's Linux build looks for
-  # a linker in /usr/lib/llvm-18/bin, which only the lld package populates
-  # (binutils' /usr/bin/ld is not found there).
-  # dpkg prints ~1000 lines even with -qq; keep them out of the job log unless
-  # the install fails.
-  - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq
-    clang lld cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-    libstdc++-12-dev libsqlite3-dev xvfb > apt.log 2>&1
-    || { cat apt.log; exit 1; }
-  - flutter config --enable-linux-desktop
-  - flutter pub get
   # scripts/run_integration_tests.sh writes one JUnit report per test file.
   artifacts:
     when: always
@@ -133,42 +149,41 @@ unit-test:
       junit: build/test-results/*.xml
 
 integration-test:
-  extends: [ .integration-test, .integration-test-rules ]
+  extends: .integration-test
   script:
   # The online liturgy, the app shell and the feature-flag switch: everything
   # that must keep working for users today. Blocking.
-  - xvfb-run -a --server-args="-screen 0 1280x800x24"
-    scripts/run_integration_tests.sh linux
+  - scripts/ci_integration_tests.sh
     integration_test/app_launch_test.dart
     integration_test/online_liturgy_test.dart
     integration_test/feature_flag_test.dart
 
 integration-test-offline:
-  extends: [ .integration-test, .integration-test-rules ]
+  extends: .integration-test
   # The offline liturgy is still being built: report it, do not block a merge
   # request that only touches the online path.
   allow_failure: true
   script:
-  - xvfb-run -a --server-args="-screen 0 1280x800x24"
-    scripts/run_integration_tests.sh linux
+  - scripts/ci_integration_tests.sh
     integration_test/offline_liturgy_test.dart
 
 # ---------------------------------------------------------------------------
-# Build and deploy (unchanged)
+# Build and deploy
 # ---------------------------------------------------------------------------
 
 # source: https://medium.com/kinandcartacreated/setup-a-flutter-ci-cd-with-gitlab-ci-part-3-8e67c91c6da7
 build-ios:
-  # This job runs in the build stage, which runs first.
+  # Always on the Mac (Xcode), whatever RUNNER says.
   stage: build
+  image: aelf-ios
   before_script:
-  - fvm use $FLUTTER_VERSION -f
-  - fvm flutter doctor -v
-  - fvm flutter pub get
-  - fvm flutter clean
+  - . scripts/ci_flutter_env.sh
+  - flutter doctor -v
+  - flutter pub get
+  - flutter clean
   script:
   - echo "Compiling the code for iOS..."
-  - fvm flutter build ipa
+  - flutter build ipa
   after_script:
   - mv build/ios/ipa/AELF.ipa aelf-$CI_COMMIT_SHORT_SHA.ipa
   artifacts:
@@ -182,14 +197,15 @@ build-ios:
   when: manual
 
 build-android:
+  extends: .flutter
   rules:
       - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
         when: always
       - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
         when: manual
-  image: ghcr.io/adrianjagielak/flutter:$FLUTTER_VERSION
   stage: build
   before_script:
+  - . scripts/ci_flutter_env.sh
   - flutter doctor -v
   - flutter pub get
   - flutter clean
@@ -202,8 +218,6 @@ build-android:
     name: aelf-flutter-$CI_COMMIT_SHORT_SHA
     paths:
     - aelf-flutter-$CI_COMMIT_SHORT_SHA.apk
-  tags:
-  - saas-linux-small-amd64
 
 deploy-ios:
   stage: deploy
@@ -212,6 +226,7 @@ deploy-ios:
   #  dependencies:
   #  - build-ios
   needs: [ "build-ios" ]
+  image: aelf-ios
   script:
   - echo "Uploading to testflight..."
   - xcrun altool --upload-app --type ios -f *.ipa --username $ci_username_apple --password $ci_pwd_apple
