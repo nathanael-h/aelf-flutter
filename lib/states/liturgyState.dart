@@ -1273,6 +1273,11 @@ class LiturgyState extends ChangeNotifier {
                 // save liturgy
                 saveToDb(type, saveDate, json.encode(content), region);
               }
+            }).catchError((Object error) {
+              // A background download ahead: a network error (api.aelf.org
+              // resets some of these parallel requests) only skips this
+              // office, which is fetched when opened or at the next auto save.
+              print("_downloadOnlineDays: $saveDate, $type, $region: $error");
             });
           }
         });

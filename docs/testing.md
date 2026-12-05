@@ -113,6 +113,12 @@ reached, treat any id containing `africa` as `afrique`, and fall back to
   invalid stored region being replaced and written back, `selectOfflineLocation`
   syncing the online region, the two selections persisting independently, and
   the cache date arithmetic.
+- **`test/states/legacy_download_test.dart`** — the online offices are
+  downloaded ahead only in the legacy (online) mode, every office of the
+  coming days, and a dropped connection (`SocketException`, as api.aelf.org
+  resets some of the parallel requests) only skips that office instead of
+  escaping as an unhandled error — which is what made `feature_flag_test`
+  fail intermittently.
 
 That last one needs a little setup, which the file does for you: `sqflite_ffi`
 as the database factory and a mocked `path_provider` channel. Plugins that stay

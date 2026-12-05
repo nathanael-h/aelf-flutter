@@ -95,6 +95,48 @@ void main() {
       expect(dates, hasLength(state.nbDaysSaved), reason: type);
     }
   });
+
+  // The download ahead runs in the background: a dropped connection
+  // (api.aelf.org resets some of the ~20 parallel requests) must skip that
+  // office, not escape as an unhandled SocketException.
+  test('a dropped connection does not escape the download ahead', () async {
+    final state = await startState({});
+    await setFeatureOfflineLiturgy(false);
+    final escaped = <Object>[];
+    HttpOverrides.global = _ResettingHttpOverrides();
+    try {
+      await runZonedGuarded(() async {
+        state.autoSaveLiturgy();
+        await pumpEventQueue(times: 2000);
+      }, (error, _) => escaped.add(error));
+    } finally {
+      HttpOverrides.global = _RecordingHttpOverrides(requests);
+    }
+    expect(escaped, isEmpty);
+  });
+}
+
+/// Every connection is reset by the server, like api.aelf.org does under load.
+class _ResettingHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      _ResettingHttpClient();
+}
+
+class _ResettingHttpClient implements HttpClient {
+  @override
+  set userAgent(String? value) {}
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async =>
+      throw const SocketException('Connection reset by peer',
+          osError: OSError('Connection reset by peer', 54));
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _RecordingHttpOverrides extends HttpOverrides {
