@@ -34,7 +34,7 @@ The job scripts are the same on both:
 
 - `. scripts/ci_flutter_env.sh` puts Flutter `$FLUTTER_VERSION` on `PATH`. On the Mac it runs `fvm use`; in the Linux image Flutter is already there.
 - `scripts/ci_integration_tests.sh <files>` picks the desktop target the host can drive:
-  - **macOS**: device `macos`. The VM has no signing certificate, so the script switches the checkout's Xcode project to ad hoc signing ("Sign to Run Locally") first. Nothing is committed.
+  - **macOS**: device `macos`. The VM has no signing certificate, so the script signs the app ad hoc ("Sign to Run Locally") through `FLUTTER_XCODE_*` variables, which Flutter passes to xcodebuild as build settings. The project files are not touched.
   - **Linux**: installs the GTK toolchain, then device `linux` under Xvfb.
 
 To send every pipeline to GitLab for a while (the Mac is away for days), set `RUNNER = gitlab` as a project variable in **Settings → CI/CD → Variables**, and delete it when the Mac is back. The `saas-linux-*` tags are used only by GitLab's own runners: no runner on the Mac carries them.
@@ -241,7 +241,7 @@ concurrent = 2
 - **Jobs stuck in "pending"**: the Mac is off, asleep, or the runner is not running. Check the runner is online in GitLab and the launchd agent is running. If the Mac stays down, run the pipeline with `RUNNER=gitlab`.
 - **`zsh: command not found: fvm`** or **`flutter: command not found`**: the job ran on an image without fvm (`golden-gate-xcode`, or an explicit `image:`), or it skipped `. scripts/ci_flutter_env.sh`.
 - **`FLUTTER_VERSION must be set`**: `scripts/ci_flutter_env.sh` was sourced outside CI. Export `FLUTTER_VERSION` first.
-- **`No signing certificate "Mac Development" found`**: a macOS build ran without `scripts/ci_integration_tests.sh`, which switches the project to ad hoc signing.
+- **`No signing certificate "Mac Development" found`**: a macOS build ran without the ad hoc signing variables (`FLUTTER_XCODE_CODE_SIGN_IDENTITY=-`, `FLUTTER_XCODE_CODE_SIGN_STYLE=Manual`, `FLUTTER_XCODE_DEVELOPMENT_TEAM=`), which `scripts/ci_integration_tests.sh` and the pre-push hook set.
 - **`fatal: Interaction with the Security Server is not allowed`**: harmless, the checkout still succeeds. It means Git Credential Manager is still enabled in the image (see the image table above).
 - **"Could not find service gitlab-runner"** from `launchctl`: the agent is not loaded. Run `launchctl bootstrap …` (above).
 - **Image not allowed**: the job's `image:` is not matched by any `--allow-image` pattern. On the Mac, `JOB_IMAGE` must be a Tart VM name (`aelf-ios`), not a Docker image.

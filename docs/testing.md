@@ -228,10 +228,19 @@ scripts/run_integration_tests.sh linux integration_test/feature_flag_test.dart
 scripts/run_integration_tests.sh macos integration_test/feature_flag_test.dart
 ```
 
-On macOS with a checkout that has no Apple signing certificate (the CI VMs),
-use `scripts/ci_integration_tests.sh <files>` instead: it switches the Xcode
-project to ad hoc signing, then runs the files on `macos` (on Linux it installs
-the GTK toolchain and runs them on `linux` under Xvfb).
+On a Mac without the project team's Apple certificate (the CI VMs, most
+contributors), sign the app ad hoc through the build settings Flutter passes to
+xcodebuild — the project files stay untouched:
+
+```
+FLUTTER_XCODE_CODE_SIGN_IDENTITY=- FLUTTER_XCODE_CODE_SIGN_STYLE=Manual \
+  FLUTTER_XCODE_DEVELOPMENT_TEAM= \
+  scripts/run_integration_tests.sh macos integration_test/feature_flag_test.dart
+```
+
+`scripts/ci_integration_tests.sh <files>` (CI) and the pre-push hook on
+`macos` set these for you. On Linux, `ci_integration_tests.sh` installs the GTK
+toolchain and runs the files on `linux` under Xvfb.
 
 Run one file at a time. `flutter test integration_test -d linux` starts a fresh
 app instance per file and they race for the same debug connection — the script
@@ -324,6 +333,13 @@ with `master` for a new branch) it blocks the push when:
 
 A push that touches no code (docs, assets…) skips the checks. Tests run against
 the working tree, and uncommitted changes are listed.
+
+On a Mac, push with `AELF_INTEGRATION_DEVICE=macos git push`: there is no
+Linux display there, and the hook runs the integration files on the macOS app
+instead, signed ad hoc (no Apple certificate needed). The hook and
+`scripts/run_integration_tests.sh` stick to bash 3.2
+(macOS's `/bin/bash`): no `mapfile`, and no `"${arr[@]}"` on an array that may
+be empty (`set -u` calls it unbound there; use `${arr[@]+"${arr[@]}"}`).
 
 Overrides are for deliberate exceptions only: `AELF_ALLOW_NO_TEST_CHANGES=1`
 (e.g. a pure move or rename), `AELF_ALLOW_NO_DOC_CHANGES=1`,

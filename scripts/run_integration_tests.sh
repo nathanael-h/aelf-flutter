@@ -32,7 +32,11 @@ if [ "$#" -gt 0 ]; then
   FILES=("$@")
 else
   # Helpers are shared code, not a suite; only *_test.dart files run.
-  mapfile -t FILES < <(find integration_test -maxdepth 1 -name '*_test.dart' | sort)
+  # A read loop rather than mapfile: macOS ships bash 3.2, which has none.
+  FILES=()
+  while IFS= read -r f; do
+    FILES+=("$f")
+  done < <(find integration_test -maxdepth 1 -name '*_test.dart' | sort)
 fi
 
 if [ "${#FILES[@]}" -eq 0 ]; then

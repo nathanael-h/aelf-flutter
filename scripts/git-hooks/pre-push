@@ -113,8 +113,12 @@ fi
 # --- rule 3: formatting ------------------------------------------------------
 # Only the files being pushed: unrelated files formatted differently must not
 # block an unrelated push.
-mapfile -t dart_files < <(grep -E '\.dart$' <<<"$files" |
-  while read -r f; do [ -f "$f" ] && echo "$f"; done)
+# No mapfile, and no "${arr[@]}" on an empty array: macOS ships bash 3.2,
+# which has neither (an empty array is "unbound" under set -u there).
+dart_files=()
+while IFS= read -r f; do
+  [ -f "$f" ] && dart_files+=("$f")
+done < <(grep -E '\.dart$' <<<"$files" || true)
 if [ "${#dart_files[@]}" -gt 0 ]; then
   echo ""
   echo "pre-push: dart format…"
@@ -138,17 +142,19 @@ fi
 if [ "${AELF_SKIP_INTEGRATION:-}" = 1 ]; then
   exit 0
 fi
+integration=()
 if grep -qE '^integration_test/helpers/' <<<"$files"; then
-  integration=()                                   # every file
+  :                                                # every file
 else
-  mapfile -t integration < <(grep -E '^integration_test/[^/]+_test\.dart$' <<<"$files" |
-    while read -r f; do [ -f "$f" ] && echo "$f"; done)
+  while IFS= read -r f; do
+    [ -f "$f" ] && integration+=("$f")
+  done < <(grep -E '^integration_test/[^/]+_test\.dart$' <<<"$files" || true)
   [ "${#integration[@]}" -eq 0 ] && exit 0
 fi
 
 echo ""
 echo "pre-push: integration tests on '$DEVICE'…"
-runner=(scripts/run_integration_tests.sh "$DEVICE" "${integration[@]}")
+runner=(scripts/run_integration_tests.sh "$DEVICE" ${integration[@]+"${integration[@]}"})
 if [ "$DEVICE" = linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   if command -v xvfb-run >/dev/null; then
     runner=(xvfb-run -a --server-args="-screen 0 1280x800x24" "${runner[@]}")
@@ -157,6 +163,13 @@ if [ "$DEVICE" = linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
       "(install xvfb, or push with AELF_SKIP_INTEGRATION=1)." >&2
     exit 1
   fi
+fi
+if [ "$DEVICE" = macos ]; then
+  # Sign the macOS app ad hoc ("Sign to Run Locally"): pushing must not need
+  # the project team's Apple certificate. Flutter passes FLUTTER_XCODE_*
+  # variables to xcodebuild as build settings.
+  export FLUTTER_XCODE_CODE_SIGN_IDENTITY=- FLUTTER_XCODE_CODE_SIGN_STYLE=Manual \
+    FLUTTER_XCODE_DEVELOPMENT_TEAM=
 fi
 if ! "${runner[@]}"; then
   echo "pre-push: push blocked: integration tests failed (see above)." >&2

@@ -6,8 +6,8 @@
 #
 # - macOS (self-hosted Mac, Tart VM): runs on the `macos` device. The VM has
 #   no signing certificate, so the macOS app is signed ad hoc ("Sign to Run
-#   Locally"): the job edits its own checkout of the Xcode project, nothing is
-#   committed.
+#   Locally") through FLUTTER_XCODE_* build settings; the project files are
+#   not touched.
 # - Linux (GitLab shared runners): installs the GTK toolchain and runs on the
 #   `linux` device under Xvfb.
 #
@@ -22,10 +22,10 @@ fi
 
 case "$(uname -s)" in
   Darwin)
-    sed -i '' \
-      -e 's/"Apple Development"/"-"/g' \
-      -e 's/DEVELOPMENT_TEAM = [A-Z0-9]*;/DEVELOPMENT_TEAM = "";/' \
-      macos/Runner.xcodeproj/project.pbxproj
+    # Flutter passes FLUTTER_XCODE_* variables to xcodebuild as build
+    # settings, which override the project's.
+    export FLUTTER_XCODE_CODE_SIGN_IDENTITY=- FLUTTER_XCODE_CODE_SIGN_STYLE=Manual \
+      FLUTTER_XCODE_DEVELOPMENT_TEAM=
     exec scripts/run_integration_tests.sh macos "$@"
     ;;
   Linux)
