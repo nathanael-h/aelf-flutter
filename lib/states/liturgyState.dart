@@ -817,6 +817,12 @@ class LiturgyState extends ChangeNotifier {
     setVotiveOffice(null);
     updateImprecatoryVerses(false);
     updateTwoYearReadings(false);
+    // Every text goes back to French
+    updateOriginalPsalmLanguage(false);
+    canticleLanguage = CanticleLanguage.french;
+    setCanticleLanguage(canticleLanguage.name);
+    teDeumLatin = false;
+    setTeDeumLatin(false);
     var liturgyNeedsUpdate = false;
     if (epiphanyDateOverride != null) {
       log('resetAdvancedSettings: clearing epiphanyDateOverride');

@@ -611,8 +611,7 @@ void main() {
       expect(info.dayFeasts.single.title, 'Un saint');
     });
 
-    test(
-        'a plain (non-eve) Compline never shows the day\'s feast list either',
+    test('a plain (non-eve) Compline never shows the day\'s feast list either',
         () async {
       final state = await newState();
       state.date = '2026-11-24'; // a plain Tuesday, not the eve of a Sunday
@@ -767,6 +766,33 @@ void main() {
       await pumpEventQueue(times: 50);
       expect(state.userAgent, isA<String>());
     });
+  });
+
+  test('a first launch shows every text in French', () async {
+    final state = await newState();
+
+    expect(state.canticleLanguage, CanticleLanguage.french);
+    expect(state.useOriginalPsalmLanguage, isFalse);
+    expect(state.teDeumLatin, isFalse);
+  });
+
+  test('back to simplified mode, every language returns to French', () async {
+    final state = await newState({
+      keyCanticleLanguage: 'latin',
+      keyOriginalPsalmLanguage: true,
+      keyTeDeumLatin: true,
+    });
+    expect(state.canticleLanguage, CanticleLanguage.latin);
+
+    state.resetAdvancedSettings();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(state.canticleLanguage, CanticleLanguage.french);
+    expect(state.useOriginalPsalmLanguage, isFalse);
+    expect(state.teDeumLatin, isFalse);
+    expect(await getCanticleLanguage(), 'french');
+    expect(await getOriginalPsalmLanguage(), isFalse);
+    expect(await getTeDeumLatin(), isFalse);
   });
 }
 
