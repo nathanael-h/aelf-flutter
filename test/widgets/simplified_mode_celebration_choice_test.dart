@@ -84,6 +84,26 @@ void main() {
     expect(chosen, ['second']);
   });
 
+  testWidgets('the several Masses of the selected celebration offer a choice',
+      (tester) async {
+    CelebrationContext mass(String massName) => celebration('nativity', 2)
+        .copyWith(massName: massName, officeDescription: massName);
+    final chosen = await pump(
+        tester,
+        {
+          'night': mass('NIGHT_MASS'),
+          'day': mass('DAY_MASS'),
+          'other': celebration('ot_29_1', 13)
+              .copyWith(massName: 'DAY_MASS', officeDescription: 'other'),
+        },
+        selectedKey: 'day');
+    expect(find.text('DAY_MASS'), findsOneWidget);
+    expect(find.text('other'), findsNothing);
+
+    await tester.tap(find.text('NIGHT_MASS'));
+    expect(chosen, ['night']);
+  });
+
   testWidgets(
       'an optional memorial never takes part in the choice, even among '
       'several obligatory ones', (tester) async {

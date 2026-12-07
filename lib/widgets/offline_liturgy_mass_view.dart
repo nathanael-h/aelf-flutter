@@ -258,7 +258,8 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
   }
 
   bool get _hasMultipleCelebrations => hasCelebrationChoice(
-      context.watch<FeatureFlagsState>().advancedModeEnabled, widget.massList);
+      context.watch<FeatureFlagsState>().advancedModeEnabled, widget.massList,
+      selectedKey: widget.celebrationKey);
 
   // A feast alone has no celebration selector to long-press: its title
   // offers the passage to a local solemnity instead

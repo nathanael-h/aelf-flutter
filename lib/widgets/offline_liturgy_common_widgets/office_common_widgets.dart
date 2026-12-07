@@ -93,16 +93,13 @@ class CelebrationSelector extends StatelessWidget {
         .toList();
 
     // Simplified mode: no picker — BaseOfficeViewState resolves the day's
-    // celebration silently — unless several obligatory memorials collide
-    // the same day, in which case the choice between them still has to be
-    // made. An optional memorial never takes part in it (already filtered
-    // out of celebrableEntries above).
+    // celebration silently — unless there is still a choice to make (see
+    // _simplifiedChoices).
     if (!advancedModeEnabled) {
-      if (!hasCelebrationChoice(advancedModeEnabled, celebrationMap)) {
-        return const SizedBox.shrink();
-      }
+      final choices = _simplifiedChoices(celebrationMap, selectedKey);
+      if (choices.isEmpty) return const SizedBox.shrink();
       return ChoiceList(rows: [
-        for (final e in celebrableEntries)
+        for (final e in choices)
           _celebrationRow(
             context,
             e,
@@ -334,18 +331,37 @@ bool hiddenInSimplifiedMode(bool advancedModeEnabled, CelebrationContext c) =>
 bool _isObligatoryMemorial(CelebrationContext c) =>
     (c.precedence ?? 13) == 10 || (c.precedence ?? 13) == 11;
 
+/// The rows simplified mode offers to choose from, none when there is no
+/// choice to make: all of them when several obligatory memorials collide the
+/// same day (an optional memorial never takes part, see
+/// hiddenInSimplifiedMode), else the several Masses of the celebration
+/// selected as [selectedKey] (Christmas, a vigil Mass...).
+List<MapEntry<String, CelebrationContext>> _simplifiedChoices(
+    Map<String, CelebrationContext> celebrationMap, String? selectedKey) {
+  final celebrable = celebrationMap.entries
+      .where((e) =>
+          e.value.isCelebrable && !hiddenInSimplifiedMode(false, e.value))
+      .toList();
+  if (celebrable.where((e) => _isObligatoryMemorial(e.value)).length > 1) {
+    return celebrable;
+  }
+  final selectedCode = celebrationMap[selectedKey]?.celebrationCode;
+  final masses = celebrable
+      .where((e) =>
+          e.value.massName != null && e.value.celebrationCode == selectedCode)
+      .toList();
+  return masses.length > 1 ? masses : const [];
+}
+
 /// Whether [celebrationMap] gives a real choice to make for the office's
 /// celebration: several celebrable options in developed mode, or —
-/// simplified — only when several obligatory memorials collide the same
-/// day (an optional memorial never takes part, see hiddenInSimplifiedMode).
-bool hasCelebrationChoice(
-    bool advancedModeEnabled, Map<String, CelebrationContext> celebrationMap) {
-  final celebrable = celebrationMap.values.where(
-      (c) => c.isCelebrable && !hiddenInSimplifiedMode(advancedModeEnabled, c));
-  return advancedModeEnabled
-      ? celebrable.length > 1
-      : celebrable.where(_isObligatoryMemorial).length > 1;
-}
+/// simplified — see _simplifiedChoices.
+bool hasCelebrationChoice(bool advancedModeEnabled,
+        Map<String, CelebrationContext> celebrationMap,
+        {String? selectedKey}) =>
+    advancedModeEnabled
+        ? celebrationMap.values.where((c) => c.isCelebrable).length > 1
+        : _simplifiedChoices(celebrationMap, selectedKey).isNotEmpty;
 
 /// Whether [celebration], as detected (at its own rank), may be celebrated
 /// as a local solemnity (see toggleLocalSolemnity): a memorial or a feast
