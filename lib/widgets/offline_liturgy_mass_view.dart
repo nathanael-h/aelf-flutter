@@ -18,6 +18,10 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_dis
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_frame.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/choice_selectors.dart';
+import 'package:aelf_flutter/pdf/mass_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 
 /// Main entry point for the Mass view.
@@ -356,22 +360,47 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews(context)),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews(context)),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
+  }
+
+  /// Exports the Mass exactly as currently displayed (reading-part choices
+  /// included) to a PDF, then opens the OS share sheet — see
+  /// buildMassOfficeContent for what's covered. Registered with
+  /// PdfExportState so the app bar's "Partager" button can trigger it.
+  Future<void> _exportPdf() async {
+    final definition = widget.massDefinition;
+    final data = widget.massData;
+    final calendar = widget.calendar;
+    final date = widget.date;
+    final displayedParts = _displayedParts;
+    final shortFormParts = _shortFormParts;
+
+    final fonts = await PdfFonts.load();
+    final content = buildMassOfficeContent(
+      definition: definition,
+      data: data,
+      calendar: calendar,
+      date: date,
+      displayedParts: displayedParts,
+      shortFormParts: shortFormParts,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, officePdfTitle('Messe', date));
   }
 
   int _calculateTabCount() {

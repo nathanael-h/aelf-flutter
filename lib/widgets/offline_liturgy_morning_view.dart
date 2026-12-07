@@ -28,6 +28,10 @@ import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
+import 'package:aelf_flutter/pdf/morning_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Main entry point for the Morning Prayer (Lauds) view.
 class MorningView extends StatefulWidget {
@@ -125,6 +129,7 @@ class MorningOfficeDisplay extends StatefulWidget {
 
 class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
   int _selectedInvitatoryPsalmIndex = 0;
+  int _selectedHymnIndex = 0;
 
   @override
   void didUpdateWidget(MorningOfficeDisplay oldWidget) {
@@ -135,6 +140,11 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
         (widget.morningData.invitatory?.psalms ?? []).map((e) => e.toString());
     if (!listEquals(oldKeys.toList(), newKeys.toList())) {
       _selectedInvitatoryPsalmIndex = 0;
+    }
+    final oldHymnCodes = (oldWidget.morningData.hymn ?? []).map((e) => e.code);
+    final newHymnCodes = (widget.morningData.hymn ?? []).map((e) => e.code);
+    if (!listEquals(oldHymnCodes.toList(), newHymnCodes.toList())) {
+      _selectedHymnIndex = 0;
     }
   }
 
@@ -178,22 +188,52 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews()),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews()),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
+  }
+
+  /// Exports the office exactly as currently displayed (invitatory psalm
+  /// and hymn choice, and Our Father text, included) to a PDF, then opens
+  /// the OS share sheet — see buildMorningOfficeContent for what's covered.
+  /// Registered with PdfExportState so the app bar's "Partager" button can
+  /// trigger it.
+  Future<void> _exportPdf() async {
+    final liturgyState = context.read<LiturgyState>();
+    final ourFatherContent = liturgyState.displayedOurFather.content;
+    final canticleLanguage = liturgyState.canticleLanguage;
+    final definition = widget.morningDefinition;
+    final data = widget.morningData;
+    final calendar = widget.calendar;
+    final date = widget.date;
+    final selectedIndex = _selectedInvitatoryPsalmIndex;
+
+    final fonts = await PdfFonts.load();
+    final content = buildMorningOfficeContent(
+      definition: definition,
+      data: data,
+      calendar: calendar,
+      date: date,
+      selectedInvitatoryPsalmIndex: selectedIndex,
+      selectedHymnIndex: _selectedHymnIndex,
+      ourFatherContent: ourFatherContent,
+      canticleLanguage: canticleLanguage,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, officePdfTitle('Laudes', date));
   }
 
   Widget _buildScrollView(BuildContext context) {
@@ -343,6 +383,8 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
               SliverToBoxAdapter(
                 child: HymnsTabWidget(
                   hymns: morningData.hymn ?? [],
+                  selectedIndex: _selectedHymnIndex,
+                  onSelected: (i) => setState(() => _selectedHymnIndex = i),
                   emptyMessage: liturgyLabels['no-hymn']!,
                   shrinkWrap: true,
                 ),
@@ -541,6 +583,8 @@ class _MorningOfficeDisplayState extends State<MorningOfficeDisplay> {
     views.add(
       HymnsTabWidget(
         hymns: widget.morningData.hymn ?? [],
+        selectedIndex: _selectedHymnIndex,
+        onSelected: (i) => setState(() => _selectedHymnIndex = i),
         emptyMessage: liturgyLabels['no-hymn']!,
       ),
     );

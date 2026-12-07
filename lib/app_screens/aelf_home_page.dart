@@ -14,6 +14,7 @@ import 'package:aelf_flutter/utils/geolocalisation_service.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/states/pageState.dart';
+import 'package:aelf_flutter/states/pdfExportState.dart';
 import 'package:aelf_flutter/utils/share_helper.dart';
 import 'package:aelf_flutter/utils/system_bars.dart';
 import 'package:aelf_flutter/widgets/geolocation_access_banner.dart';
@@ -305,8 +306,12 @@ class AelfHomePageState extends State<AelfHomePage>
 
   // TODO(share): add _isSharing guard to prevent double-tap opening two share sheets.
   Future<void> _handleShare() async {
-    final pageState = context.read<PageState>();
     final liturgyState = context.read<LiturgyState>();
+    if (pdfExportableLiturgyTypes.contains(liturgyState.liturgyType)) {
+      await context.read<PdfExportState>().export();
+      return;
+    }
+    final pageState = context.read<PageState>();
     await ShareHelper.shareLiturgy(
       title: pageState.title,
       liturgyType: liturgyState.liturgyType,
@@ -337,7 +342,9 @@ class AelfHomePageState extends State<AelfHomePage>
               _datePickerHelper.formatToPrettyString(longView: false);
         }
         final shareVisible = sectionName != 'bible' &&
-            ShareHelper.slugFor(liturgyState.liturgyType) != null;
+            (ShareHelper.slugFor(liturgyState.liturgyType) != null ||
+                pdfExportableLiturgyTypes.contains(liturgyState.liturgyType));
+        final isExportingPdf = context.watch<PdfExportState>().isExporting;
         final isFullScreen = liturgyState.isFullScreen;
         final showFullScreenButton =
             liturgyState.liturgyType.startsWith('offline_') &&
@@ -369,13 +376,21 @@ class AelfHomePageState extends State<AelfHomePage>
                       ),
                     ),
 
-                    // Share Button
+                    // Share Button (exports a PDF instead of sharing a
+                    // link for the office types in pdfExportableLiturgyTypes)
                     Visibility(
                       visible: shareVisible,
                       child: IconButton(
                         tooltip: "Partager",
-                        onPressed: _handleShare,
-                        icon: const Icon(Icons.share, color: Colors.white),
+                        onPressed: isExportingPdf ? null : _handleShare,
+                        icon: isExportingPdf
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.share, color: Colors.white),
                       ),
                     ),
 

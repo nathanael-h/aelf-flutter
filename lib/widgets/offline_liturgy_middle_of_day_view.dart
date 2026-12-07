@@ -16,6 +16,10 @@ import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
+import 'package:aelf_flutter/pdf/middle_of_day_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Generic widget shared by TierceView, SexteView and NoneView.
 /// [hymnSelector] extracts the relevant hymn list from [MiddleOfDay].
@@ -47,6 +51,13 @@ class MiddleOfDayOfficeView extends StatefulWidget {
 
 class _MiddleOfDayOfficeViewState
     extends BaseOfficeViewState<MiddleOfDayOfficeView, MiddleOfDay> {
+  // The hymn chosen on screen (HymnSelectorWithTitle, now controlled from
+  // here rather than its own State) — read by _OfficeDisplay's _exportPdf
+  // the same way the celebration/common choice already is.
+  int _selectedHymnIndex = 0;
+
+  void _onHymnChanged(int index) => setState(() => _selectedHymnIndex = index);
+
   @override
   Map<String, CelebrationContext> get celebrationList => widget.middleOfDayList;
 
@@ -101,6 +112,8 @@ class _MiddleOfDayOfficeViewState
       psalmodySelector: widget.psalmodySelector,
       calendar: widget.calendar,
       date: widget.date,
+      selectedHymnIndex: _selectedHymnIndex,
+      onHymnChanged: _onHymnChanged,
     );
   }
 }
@@ -121,6 +134,8 @@ class _OfficeDisplay extends StatelessWidget {
     required this.psalmodySelector,
     required this.calendar,
     required this.date,
+    required this.selectedHymnIndex,
+    required this.onHymnChanged,
   });
 
   final String officeName;
@@ -135,6 +150,9 @@ class _OfficeDisplay extends StatelessWidget {
   final List<HymnEntry>? Function(MiddleOfDay) hymnSelector;
   final HourOffice? Function(MiddleOfDay) hourOfficeSelector;
   final List<PsalmEntry>? Function(MiddleOfDay) psalmodySelector;
+  // The hymn chosen on screen — see _MiddleOfDayOfficeViewState's own field.
+  final int selectedHymnIndex;
+  final ValueChanged<int> onHymnChanged;
   final Calendar calendar;
   final DateTime date;
 
@@ -184,22 +202,41 @@ class _OfficeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(context),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs(context)),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews(context)),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(context),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs(context)),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews(context)),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(export: _exportPdf, child: content);
+  }
+
+  /// Exports this hour (Tierce, Sexte or None) exactly as currently
+  /// displayed (hymn choice included) to a PDF, then opens the OS share
+  /// sheet — see buildMiddleOfDayOfficeContent for what's covered.
+  Future<void> _exportPdf() async {
+    final fonts = await PdfFonts.load();
+    final content = buildMiddleOfDayOfficeContent(
+      definition: definition,
+      hymns: hymnSelector(officeData),
+      hourOffice: hourOfficeSelector(officeData),
+      psalmody: psalmodySelector(officeData),
+      sharedOration: officeData.oration,
+      selectedHymnIndex: selectedHymnIndex,
+      calendar: calendar,
+      date: date,
+      fonts: fonts,
     );
+    await shareOfficePdf(content, officePdfTitle(officeName, date));
   }
 
   Widget _buildScrollView(BuildContext context) {
@@ -237,6 +274,8 @@ class _OfficeDisplay extends StatelessWidget {
                 shrinkWrap: true),
             HymnsTabWidget(
               hymns: hymnSelector(officeData) ?? [],
+              selectedIndex: selectedHymnIndex,
+              onSelected: onHymnChanged,
               emptyMessage: liturgyLabels['no-hymn']!,
               shrinkWrap: true,
             ),
@@ -327,6 +366,8 @@ class _OfficeDisplay extends StatelessWidget {
     views.add(
       HymnsTabWidget(
         hymns: hymnSelector(officeData) ?? <HymnEntry>[],
+        selectedIndex: selectedHymnIndex,
+        onSelected: onHymnChanged,
         emptyMessage: liturgyLabels['no-hymn']!,
       ),
     );

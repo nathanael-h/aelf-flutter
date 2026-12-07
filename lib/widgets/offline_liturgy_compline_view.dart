@@ -20,6 +20,10 @@ import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/utils/settings.dart';
+import 'package:aelf_flutter/pdf/compline_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Compline View
 class ComplineView extends StatefulWidget {
@@ -43,6 +47,17 @@ class _ComplineViewState extends State<ComplineView> {
   Compline? currentCompline;
   bool _isLoading = true;
   bool _imprecatoryVerses = false;
+  // The hymn and closing Marial hymn chosen on screen (HymnSelectorWithTitle,
+  // now controlled from here rather than its own State) — read by
+  // ComplineOfficeDisplay's _exportPdf the same way the Compline choice
+  // itself already is.
+  int _selectedHymnIndex = 0;
+  int _selectedMarialHymnIndex = 0;
+
+  void _onHymnChanged(int index) => setState(() => _selectedHymnIndex = index);
+
+  void _onMarialHymnChanged(int index) =>
+      setState(() => _selectedMarialHymnIndex = index);
 
   @override
   void initState() {
@@ -132,6 +147,10 @@ class _ComplineViewState extends State<ComplineView> {
           onComplineChanged: _onComplineChanged,
           calendar: widget.calendar,
           date: widget.date,
+          selectedHymnIndex: _selectedHymnIndex,
+          onHymnChanged: _onHymnChanged,
+          selectedMarialHymnIndex: _selectedMarialHymnIndex,
+          onMarialHymnChanged: _onMarialHymnChanged,
         ),
         if (_isLoading)
           const Positioned(
@@ -155,6 +174,10 @@ class ComplineOfficeDisplay extends StatelessWidget {
     required this.onComplineChanged,
     required this.calendar,
     required this.date,
+    required this.selectedHymnIndex,
+    required this.onHymnChanged,
+    required this.selectedMarialHymnIndex,
+    required this.onMarialHymnChanged,
   });
 
   final Compline compline;
@@ -163,23 +186,54 @@ class ComplineOfficeDisplay extends StatelessWidget {
   final ValueChanged<String?> onComplineChanged;
   final Calendar calendar;
   final DateTime date;
+  // The hymn and closing Marial hymn chosen on screen — see
+  // _ComplineViewState's own fields.
+  final int selectedHymnIndex;
+  final ValueChanged<int> onHymnChanged;
+  final int selectedMarialHymnIndex;
+  final ValueChanged<int> onMarialHymnChanged;
 
   bool _hasOfficeTab() => complineDefinitionsList.length > 1;
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs()),
-          Expanded(child: PinchZoomSelectionArea(child: _buildTabBarView())),
-        ],
-      ),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs()),
+                Expanded(
+                    child: PinchZoomSelectionArea(child: _buildTabBarView())),
+              ],
+            ),
+          );
+    return PdfExportRegistrar(
+        export: () => _exportPdf(context), child: content);
+  }
+
+  /// Exports Compline exactly as currently displayed (hymn and closing
+  /// Marial hymn choice included) to a PDF, then opens the OS share sheet —
+  /// see buildComplineOfficeContent for what's covered.
+  Future<void> _exportPdf(BuildContext context) async {
+    final definition = complineDefinitionsList[selectedKey]!;
+    final canticleLanguage = context.read<LiturgyState>().canticleLanguage;
+    final fonts = await PdfFonts.load();
+    final content = buildComplineOfficeContent(
+      definition: definition,
+      data: compline,
+      calendar: calendar,
+      canticleLanguage: canticleLanguage,
+      selectedHymnIndex: selectedHymnIndex,
+      selectedMarialHymnIndex: selectedMarialHymnIndex,
+      fonts: fonts,
     );
+    // An eve Compline is dated the next day, like a First Vespers
+    final officeName =
+        definition.isEveCompline ? 'Complies de la veille' : 'Complies';
+    await shareOfficePdf(
+        content, officePdfTitle(officeName, definition.context.date));
   }
 
   Widget _buildScrollView(BuildContext context) {
@@ -211,6 +265,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
             ),
             HymnsTabWidget(
               hymns: compline.hymns ?? [],
+              selectedIndex: selectedHymnIndex,
+              onSelected: onHymnChanged,
               emptyMessage: liturgyLabels['no-hymn']!,
               shrinkWrap: true,
             ),
@@ -237,6 +293,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
             _OrationTab(compline: compline, shrinkWrap: true),
             HymnsTabWidget(
               hymns: compline.marialHymnRef ?? [],
+              selectedIndex: selectedMarialHymnIndex,
+              onSelected: onMarialHymnChanged,
               emptyMessage: liturgyLabels['no-marial-hymn']!,
               shrinkWrap: true,
             ),
@@ -301,6 +359,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
 
     views.add(HymnsTabWidget(
       hymns: compline.hymns ?? [],
+      selectedIndex: selectedHymnIndex,
+      onSelected: onHymnChanged,
       emptyMessage: liturgyLabels['no-hymn']!,
     ));
 
@@ -321,6 +381,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
       _OrationTab(compline: compline),
       HymnsTabWidget(
         hymns: compline.marialHymnRef ?? [],
+        selectedIndex: selectedMarialHymnIndex,
+        onSelected: onMarialHymnChanged,
         emptyMessage: liturgyLabels['no-marial-hymn']!,
         footer: const OfficeFooterWidget(),
       ),

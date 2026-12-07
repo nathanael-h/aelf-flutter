@@ -759,6 +759,8 @@ class HymnsTabWidget extends StatelessWidget {
   const HymnsTabWidget({
     super.key,
     required this.hymns,
+    required this.selectedIndex,
+    required this.onSelected,
     this.title,
     this.emptyMessage,
     this.shrinkWrap = false,
@@ -766,6 +768,9 @@ class HymnsTabWidget extends StatelessWidget {
   });
 
   final List<HymnEntry> hymns;
+  // Owned by the caller (the office's own State) — see HymnSelectorWithTitle.
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
   // Section title shown above the hymn(s) — defaults to "Hymnes". Pass an
   // override for non-hymn uses of this same selector (e.g. the Mass
   // sequence, which is code-referenced and resolved exactly like a hymn but
@@ -799,6 +804,8 @@ class HymnsTabWidget extends StatelessWidget {
     return HymnSelectorWithTitle(
       title: title ?? liturgyLabels['hymns'] ?? 'Hymnes',
       hymns: hymns,
+      selectedIndex: selectedIndex,
+      onSelected: onSelected,
       shrinkWrap: shrinkWrap,
       footer: footer,
     );

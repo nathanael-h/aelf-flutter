@@ -90,6 +90,8 @@ void main() {
         onPrecedenceOverridden: (_, __) {},
         calendar: Calendar(),
         date: date,
+        selectedHymnIndex: 0,
+        onHymnChanged: (_) {},
       ),
     );
 

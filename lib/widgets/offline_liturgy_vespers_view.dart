@@ -21,6 +21,10 @@ import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
+import 'package:aelf_flutter/pdf/vespers_office_pdf.dart';
+import 'package:aelf_flutter/pdf/office_pdf_export.dart';
+import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/widgets/pdf_export_registrar.dart';
 
 /// Vespers View
 ///
@@ -46,6 +50,13 @@ class VespersView extends StatefulWidget {
 }
 
 class _VespersViewState extends BaseOfficeViewState<VespersView, Vespers> {
+  // The hymn chosen on screen (HymnSelectorWithTitle, now controlled from
+  // here rather than its own State) — read by VespersOfficeDisplay's
+  // _exportPdf the same way the celebration/common choice already is.
+  int _selectedHymnIndex = 0;
+
+  void _onHymnChanged(int index) => setState(() => _selectedHymnIndex = index);
+
   @override
   Map<String, CelebrationContext> get celebrationList => widget.vespersList;
 
@@ -96,6 +107,8 @@ class _VespersViewState extends BaseOfficeViewState<VespersView, Vespers> {
       onPrecedenceOverridden: onPrecedenceOverridden,
       calendar: widget.calendar,
       date: widget.date,
+      selectedHymnIndex: _selectedHymnIndex,
+      onHymnChanged: _onHymnChanged,
     );
   }
 }
@@ -115,6 +128,8 @@ class VespersOfficeDisplay extends StatelessWidget {
     required this.onPrecedenceOverridden,
     required this.calendar,
     required this.date,
+    required this.selectedHymnIndex,
+    required this.onHymnChanged,
   });
 
   final String celebrationKey;
@@ -128,6 +143,9 @@ class VespersOfficeDisplay extends StatelessWidget {
   final void Function(String key, int? precedence) onPrecedenceOverridden;
   final Calendar calendar;
   final DateTime date;
+  // The hymn chosen on screen — see _VespersViewState's own field.
+  final int selectedHymnIndex;
+  final ValueChanged<int> onHymnChanged;
 
   bool _hasMultipleCelebrations(BuildContext context) => hasCelebrationChoice(
       context.watch<FeatureFlagsState>().advancedModeEnabled, vespersList);
@@ -180,22 +198,49 @@ class VespersOfficeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.watch<LiturgyState>().useScrollMode) {
-      return _buildScrollView(context);
-    }
-    return DefaultTabController(
-      length: _calculateTabCount(context),
-      child: Column(
-        children: [
-          LiturgyTabBar(tabs: _buildTabs(context)),
-          Expanded(
-            child: PinchZoomSelectionArea(
-              child: TabBarView(children: _buildTabViews(context)),
+    final content = context.watch<LiturgyState>().useScrollMode
+        ? _buildScrollView(context)
+        : DefaultTabController(
+            length: _calculateTabCount(context),
+            child: Column(
+              children: [
+                LiturgyTabBar(tabs: _buildTabs(context)),
+                Expanded(
+                  child: PinchZoomSelectionArea(
+                    child: TabBarView(children: _buildTabViews(context)),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+    return PdfExportRegistrar(
+        export: () => _exportPdf(context), child: content);
+  }
+
+  /// Exports Vespers exactly as currently displayed (hymn choice and Our
+  /// Father text included) to a PDF, then opens the OS share sheet — see
+  /// buildVespersOfficeContent for what's covered.
+  Future<void> _exportPdf(BuildContext context) async {
+    final liturgyState = context.read<LiturgyState>();
+    final ourFatherContent = liturgyState.displayedOurFather.content;
+    final canticleLanguage = liturgyState.canticleLanguage;
+    final fonts = await PdfFonts.load();
+    final content = buildVespersOfficeContent(
+      definition: vespersDefinition,
+      data: vespersData,
+      calendar: calendar,
+      ourFatherContent: ourFatherContent,
+      canticleLanguage: canticleLanguage,
+      selectedHymnIndex: selectedHymnIndex,
+      fonts: fonts,
     );
+    // vespersDefinition.date, not the screen's own date: already tomorrow's
+    // for a First Vespers, same as buildVespersOfficeContent's own
+    // additionalInfo (see vespers_office_pdf.dart).
+    final officeName =
+        vespersDefinition.isFirstVespers ? 'Premières Vêpres' : 'Vêpres';
+    await shareOfficePdf(
+        content, officePdfTitle(officeName, vespersDefinition.date));
   }
 
   Widget _buildScrollView(BuildContext context) {
@@ -240,6 +285,8 @@ class VespersOfficeDisplay extends StatelessWidget {
               SliverToBoxAdapter(
                 child: HymnsTabWidget(
                   hymns: vespersData.hymn ?? [],
+                  selectedIndex: selectedHymnIndex,
+                  onSelected: onHymnChanged,
                   emptyMessage: liturgyLabels['no-hymn']!,
                   shrinkWrap: true,
                 ),
@@ -418,6 +465,8 @@ class VespersOfficeDisplay extends StatelessWidget {
     views.add(
       HymnsTabWidget(
         hymns: vespersData.hymn ?? [],
+        selectedIndex: selectedHymnIndex,
+        onSelected: onHymnChanged,
         emptyMessage: liturgyLabels['no-hymn']!,
       ),
     );

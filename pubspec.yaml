@@ -67,6 +67,8 @@ dependencies:
   # Local copy with a Swift Package: see packages/flutter_pcm_sound/README.md.
   flutter_pcm_sound:
     path: packages/flutter_pcm_sound
+  printing: ^5.15.1
+  pdf: ^3.13.1
 
 # Uncomment on your local laptop if you need to use a local copy of 'offline_liturgy'
 # Comment again before doing a git commit and git push
@@ -149,6 +151,16 @@ flutter:
         - asset: assets/fonts/LibertinusSerif-BoldItalic.otf
           weight: 700
           style: italic
+    # Same typeface/license as LibertinusSerif above, as real TrueType
+    # (glyf) outlines instead of OpenType/CFF — used only for PDF export
+    # (see lib/pdf/pdf_fonts.dart), never through this Flutter font family.
+    - family: LibertinusSerifTtf
+      fonts:
+        - asset: assets/fonts/LibertinusSerif-Regular.ttf
+        - asset: assets/fonts/LibertinusSerif-Italic.ttf
+          style: italic
+        - asset: assets/fonts/LibertinusSerif-Bold.ttf
+          weight: 700
     - family: RobotoLiturgy
       fonts:
         - asset: assets/fonts/RobotoLiturgy-Regular.ttf

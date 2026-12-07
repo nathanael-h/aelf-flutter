@@ -53,6 +53,10 @@ test/
   widgets/       extractVerses, drawer visibility, verse alignment, rendering,
                  about popup (latest changelog entry as « Nouvelle version »)
   data/          appSections integrity
+  pdf/           PDF export: YamlTextParser/PsalmParser → package:pdf
+                 renderers, psalm-tone SVG scores, and the per-office content
+                 assemblers (Mass, Lauds, Vespers, Compline,
+                 Tierce/Sexte/None, Readings)
 ```
 
 The load-bearing ones:
@@ -78,6 +82,80 @@ The load-bearing ones:
 - **`widgets/verse_alignment_test.dart`** — the layout invariant from
   `CLAUDE.md`: `BibleVerseId`, `verseIdPlaceholder` and `liturgyRowIndentWidth`
   measure the same width at every zoom level, and the right gap stays 15px.
+- **`pdf/`** — the PDF export (the "Partager" button, for every offline
+  office). `yaml_text_pdf_test.dart` and `psalm_pdf_test.dart` check the two
+  package:pdf renderers against `YamlTextParser`/`PsalmParser`'s own parsed
+  output (not against raw text — the parsing rules themselves are covered by
+  `parsers/yaml_text_parser_test.dart`), including a real `pw.Document.save()`
+  round-trip so an unencodable glyph (e.g. a font that can't render the
+  curly apostrophe) fails the test instead of only surfacing on a device.
+  `office_pdf_widgets_test.dart` checks the A/ antiphon marker rules
+  (`pdfAntiphonsFrame`/`pdfEvangelicAntiphonsFrame`) against
+  `AntiphonWidget`/`evangelic_canticle_display.dart`'s own marker logic
+  (single/first/second/third, or yearA/B/C for an evangelic canticle),
+  the same round-trip way. It also unit-tests `displayCanticleFor` — the
+  Benedictus/Magnificat/Nunc dimittis' Latin/Greek variant picked for
+  `LiturgyState.canticleLanguage`, the same way
+  `evangelic_canticle_display.dart`'s `_displayPsalm` does — directly
+  against the expected title/content, since the office-level tests below
+  only prove each language renders without throwing, not which text came
+  out.
+  `office_pdf_export_test.dart` checks the exported file's title and the
+  page footer's alternating sides (`pdfFooterEnds`).
+  `psalm_tone_pdf_test.dart` checks `pdfPsalmTone`/`pdfPsalmTones` against a
+  score shaped like a real `assets/svg/psalm-tones/*.svg` file (a `<style>`
+  element, a bold red mediant mark using the antiphon-red
+  `color="rgba(...)"` notation, an embedded MIDI `<metadata>` block) the
+  same round-trip way, so a font-lookup or XML regression throws here
+  rather than only in a shared PDF.
+  `morning_office_pdf_test.dart`, `mass_office_pdf_test.dart`,
+  `vespers_office_pdf_test.dart`, `compline_office_pdf_test.dart`,
+  `middle_of_day_office_pdf_test.dart` and `readings_office_pdf_test.dart`
+  each assemble a representative office end to end the same way, including
+  a psalm-tone score on a psalmody entry (and, for Lauds/Vespers, on the
+  invitatory and the canticle) to prove `buildXxxOfficeContent` wires
+  `PsalmEntry.svgData`/`Invitatory.psalmsSvgData`/`HourPrayer.canticleSvgData`
+  in at the same place `PsalmToneWidget` occupies on screen — present only
+  when the app's `psalmTones` setting loaded them, which today is only ever
+  true for Lauds and Vespers (see `CelebrationContext.psalmTones` in
+  `offline_liturgy`).
+
+  Every office's hymn choice (Lauds, Vespers, Compline — both its own hymn
+  and its closing Marian hymn —, Tierce/Sexte/None, Readings) now exports
+  the one actually chosen on screen: `HymnSelectorWithTitle` was lifted from
+  an uncontrolled widget owning its own `selectedIndex` to a controlled one
+  (`selectedIndex`/`onSelected`, the same shape as `ReadingChoiceSelector`),
+  with the index itself held by the office's own top-level State — directly
+  (`_MorningOfficeDisplayState`, which is a true `StatefulWidget` like
+  Mass's `_MassOfficeDisplayState`) or, for the offices whose display widget
+  is deliberately `StatelessWidget` (Vespers, Compline, Tierce/Sexte/None,
+  Readings), one level up, in their `_XxxViewState`
+  (`BaseOfficeViewState`/`_ComplineViewState`). Each `buildXxxOfficeContent`
+  now takes a `selectedHymnIndex` (Compline also a `selectedMarialHymnIndex`)
+  and picks the hymn with the shared `selectedHymnEntry` helper
+  (`office_pdf_widgets.dart`), clamped exactly like
+  `HymnSelectorWithTitle`/`ReadingChoiceSelector` already clamp it on
+  screen — unit-tested directly in `office_pdf_widgets_test.dart`, the same
+  way `displayCanticleFor` is. `test/widgets/hymn_selector_test.dart` checks
+  the controlled widget itself: picking an item calls `onSelected` rather
+  than changing its own display, and a rebuild with a new `selectedIndex` is
+  what actually changes what's shown. Each office-level PDF test adds a
+  "every hymn offered renders" case the same way the canticle-language ones
+  do.
+
+  One deliberate simplification remains, documented inline at its call site
+  (`readings_office_pdf.dart`) and deferred rather than fixed: the Office of
+  Readings' biblical/patristic reading choice, when a memorial proposes more
+  than one, always exports the first proposed one — that choice lives in a
+  nested widget's own State (`_BiblicalReadingTabState`/
+  `_PatristicReadingTabState`), one level *below* the office's own
+  `_ReadingsViewState`, with no non-invasive way to read it from the export
+  code. Fixing it would mean the same kind of lift the hymn choice just got.
+
+  `pdf_page_break_test.dart` checks `pdfWithPageBreaks`
+  (`pdf_page_break.dart`): a title falling in the last quarter of a page
+  starts the next one, titles in a row stay together, and the rest of the
+  text flows freely.
 
 ### Region, location and office coherence
 
