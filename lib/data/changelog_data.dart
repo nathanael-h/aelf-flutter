@@ -4,6 +4,20 @@ import 'package:aelf_flutter/models/changelog_entry.dart';
 /// version » and the rest under « Historique des changements ».
 final List<ChangelogEntry> changelogEntries = [
   ChangelogEntry(
+      version: "2.0.2", date: "07/12/2026", description: """Nouveautés :
+- Les offices peuvent être exportés en PDF, avec le bouton « Partager ».
+- Propres des diocèses de Vannes et de Toulouse.
+- Hors temps ordinaire, l’hymne proposée change d’un jour à l’autre aux Lectures, à Laudes et aux Vêpres.
+- En mode « Simple », on peut choisir entre les différentes messes d’une même fête (Noël, messes de la veille…).
+
+Corrections :
+- La messe du jour s’affiche en premier, et non plus la messe de la veille.
+- Chaque samedi soir, les Complies sont celles de la veille du dimanche.
+- Le retour au mode « Simple » rétablit tous les textes en français.
+- Le menu latéral ne répète plus la célébration déjà mise en titre.
+- Marie, Mère de l’Église : les hymnes françaises sont proposées en premier.
+- Diverses corrections de textes."""),
+  ChangelogEntry(
       version: "2.0.1", date: "01/12/2026", description: """Nouveauté :
 - Le Magnificat suit désormais la traduction liturgique révisée de la Bible.
 
