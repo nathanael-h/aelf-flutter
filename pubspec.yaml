@@ -55,7 +55,7 @@ dependencies:
   offline_liturgy:
     git:
       url: https://github.com/franzoom/offline-liturgy.git
-      ref: 6e89ad86f25ab583cf6f3ccd46812eef0b02a3e6
+      ref: 1d9c3a81050a369df0da13ef98e94db0000ff2ec
   marionette_flutter: ^0.7.0
   share_plus: ^13.1.0
   geolocator: ^14.0.3
