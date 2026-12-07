@@ -49,6 +49,17 @@ class _MassViewState extends BaseOfficeViewState<MassView, Mass> {
   @override
   String get debugOfficeName => 'Mass';
 
+  // A celebration with several Masses opens on the day's own, not its vigil
+  @override
+  MapEntry<String, CelebrationContext> defaultEntry(
+          MapEntry<String, CelebrationContext> entry) =>
+      widget.massList.entries
+          .where((e) =>
+              e.value.celebrationCode == entry.value.celebrationCode &&
+              e.value.massName == 'DAY_MASS')
+          .firstOrNull ??
+      entry;
+
   @override
   bool hasInputChanged(MassView oldWidget) =>
       oldWidget.date != widget.date || oldWidget.massList != widget.massList;

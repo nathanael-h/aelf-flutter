@@ -127,6 +127,13 @@ abstract class BaseOfficeViewState<W extends StatefulWidget, T> extends State<W>
     }
   }
 
+  /// The entry actually opened when [entry]'s celebration is selected by
+  /// default.
+  @protected
+  MapEntry<String, CelebrationContext> defaultEntry(
+          MapEntry<String, CelebrationContext> entry) =>
+      entry;
+
   // --- Data loading ---
 
   Future<void> _loadOffice() async {
@@ -177,12 +184,12 @@ abstract class BaseOfficeViewState<W extends StatefulWidget, T> extends State<W>
 
       // Don't let a lower-priority global entry (e.g. ferial set by MiddleOfDay)
       // override a higher-priority firstOption (e.g. an optional memorial).
-      final selectedEntry = localSolemnity ??
+      final selectedEntry = defaultEntry(localSolemnity ??
           ((globalEntry != null &&
                   (globalEntry.value.precedence ?? 13) <=
                       (firstOption.value.precedence ?? 13))
               ? globalEntry
-              : firstOption);
+              : firstOption));
       final autoCommon =
           _defaultCommon(selectedEntry.value, inheritGlobal: true);
       _imprecatoryVerses = _liturgyState.useImprecatoryVerses;
