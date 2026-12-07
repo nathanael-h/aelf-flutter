@@ -49,7 +49,7 @@ List<pw.Widget> buildReadingsOfficeContent({
 
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _ReadingsViewState's own _selectedHymnIndex).
-  widgets.add(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
+  widgets.addAll(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
 
   // Psalmody — the closing verse (if any) is attached after the 3rd psalm,
   // among the ones actually rendered (see offline_liturgy_readings_view).
@@ -106,8 +106,8 @@ List<pw.Widget> buildReadingsOfficeContent({
   }
 
   // Concluding prayer + blessing
-  widgets
-      .add(pdfOrationAndBlessingSection(data.oration, 'shortBlessing', fonts));
+  widgets.addAll(
+      pdfOrationAndBlessingSection(data.oration, 'shortBlessing', fonts));
 
   return widgets;
 }

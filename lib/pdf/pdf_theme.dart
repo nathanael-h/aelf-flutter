@@ -26,9 +26,8 @@ final double pdfContentWidth =
     PdfPageFormat.a4.width - pdfPageMargin.left - pdfPageMargin.right;
 
 /// The page's printable height (buildOfficePdfBytes' own PdfPageFormat.a4,
-/// minus pdfPageMargin) — half of this is the size threshold
-/// pdfKeepBlockTogether (pdf_page_break.dart) uses to decide whether a
-/// block is worth moving whole to a fresh page.
+/// minus pdfPageMargin) — a quarter of it is the room below which
+/// pdfWithPageBreaks (pdf_page_break.dart) moves a title to the next page.
 final double pdfContentHeight =
     PdfPageFormat.a4.height - pdfPageMargin.top - pdfPageMargin.bottom;
 

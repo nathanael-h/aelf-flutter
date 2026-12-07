@@ -95,7 +95,7 @@ pw.Widget _pdfSmallCapsText(String text, pw.TextStyle style,
 pw.Widget pdfSectionTitle(String? text, PdfFonts fonts,
     {bool topSpace = true}) {
   if (text == null || text.isEmpty) return pw.SizedBox();
-  return pw.Padding(
+  return PdfTitle(pw.Padding(
     padding: pw.EdgeInsets.only(top: topSpace ? 16 : 0, bottom: 4),
     child: _pdfSmallCapsText(
       text,
@@ -104,13 +104,13 @@ pw.Widget pdfSectionTitle(String? text, PdfFonts fonts,
           fontSize: pdfTitleFontSize,
           color: pdfLiturgicalRed),
     ),
-  );
+  ));
 }
 
 /// A smaller sub-title, as LiturgyContentTitle renders it — used for an item
 /// picked among several alternatives (e.g. one of several proposed psalms).
 pw.Widget pdfContentTitle(String text, PdfFonts fonts) {
-  return pw.Padding(
+  return PdfTitle(pw.Padding(
     padding: const pw.EdgeInsets.only(top: 6, bottom: 2),
     child: pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
@@ -127,7 +127,7 @@ pw.Widget pdfContentTitle(String text, PdfFonts fonts) {
         ),
       ],
     ),
-  );
+  ));
 }
 
 /// The office's header: title, liturgical-colour bar, rank/type label and
@@ -242,12 +242,12 @@ pw.Widget _pdfAntiphonSeparator() {
 /// One or several antiphons/chorus lines framed by an [_pdfAntiphonSeparator]
 /// above and below — the PDF counterpart of AntiphonFrame. A bit more room
 /// is left below the closing separator than above the opening one, so the
-/// block doesn't crowd whatever follows. Kept on one page unless it's
-/// itself more than half a page long (see pdfKeepBlockTogether).
+/// block doesn't crowd whatever follows. Never cut by a page break.
 pw.Widget pdfAntiphonFrame(List<pw.Widget> children) {
   const gap = 4.0;
   const bottomGap = 10.0;
-  return pdfKeepBlockTogether(pw.Column(
+  return pw.Inseparable(
+      child: pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
     children: [
       _pdfAntiphonSeparator(),
@@ -476,10 +476,7 @@ List<pw.Widget> pdfIntroductionSection(String? liturgicalTime, PdfFonts fonts) {
 /// controlled — see [selectedHymnEntry]): a section title, then its content
 /// or the "no hymn" fallback. [sectionTitle]/[noHymnLabel] default to the
 /// generic hymn wording; Compline's closing Marial hymn passes its own.
-/// Kept on one page unless it's itself more than half a page long (see
-/// pdfKeepBlockTogether) — the title alone shouldn't be stranded at a
-/// page's bottom with the hymn's own text starting on the next one.
-pw.Widget pdfHymnSection(
+List<pw.Widget> pdfHymnSection(
   List<HymnEntry>? hymns,
   int selectedIndex,
   PdfFonts fonts, {
@@ -487,28 +484,22 @@ pw.Widget pdfHymnSection(
   String? noHymnLabel,
 }) {
   final content = selectedHymnEntry(hymns, selectedIndex)?.hymnData?.content;
-  return pdfKeepBlockTogether(pw.Column(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
-    children: [
-      pdfSectionTitle(
-          sectionTitle ?? liturgyLabels['hymns'] ?? 'Hymnes', fonts),
-      if (content != null)
-        ...yamlTextPdfWidgets(YamlTextParser.parseText(content), fonts,
-            useSymbolColumn: true)
-      else
-        pdfItalicNote(
-            noHymnLabel ?? liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts),
-    ],
-  ));
+  return [
+    pdfSectionTitle(sectionTitle ?? liturgyLabels['hymns'] ?? 'Hymnes', fonts),
+    if (content != null)
+      ...yamlTextPdfWidgets(YamlTextParser.parseText(content), fonts,
+          useSymbolColumn: true)
+    else
+      pdfItalicNote(
+          noHymnLabel ?? liturgyLabels['no-hymn'] ?? "Pas d'hymne", fonts),
+  ];
 }
 
 /// The short reading and its responsory — the "Parole de Dieu"/Répons pair
 /// shared by every hour and Compline. [responsoryFallback] is shown when
 /// there's no responsory text; Compline, unlike the others, shows nothing
-/// rather than a "no responsory" label (see compline_office_pdf.dart). Kept
-/// on one page unless it's itself more than half a page long (see
-/// pdfKeepBlockTogether).
-pw.Widget pdfReadingAndResponsorySection(
+/// rather than a "no responsory" label (see compline_office_pdf.dart).
+List<pw.Widget> pdfReadingAndResponsorySection(
   Reading? reading,
   String? responsory,
   PdfFonts fonts, {
@@ -528,36 +519,30 @@ pw.Widget pdfReadingAndResponsorySection(
   widgets.addAll(yamlTextPdfWidgets(
       YamlTextParser.parseText(responsory ?? responsoryFallback ?? ''), fonts,
       useSymbolColumn: true));
-  return pdfKeepBlockTogether(pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start, children: widgets));
+  return widgets;
 }
 
 /// The office's final oration, then its blessing text (looked up by
 /// [blessingContentKey], e.g. 'officeBenediction'/'shortBlessing'/
 /// 'complineConclusion') — shared by every hour. [blessingFallback]
 /// defaults to [blessingContentKey] itself, like every caller but Compline,
-/// which falls back to nothing (see compline_office_pdf.dart). Kept on one
-/// page unless it's itself more than half a page long (see
-/// pdfKeepBlockTogether).
-pw.Widget pdfOrationAndBlessingSection(
+/// which falls back to nothing (see compline_office_pdf.dart).
+List<pw.Widget> pdfOrationAndBlessingSection(
   List<String>? orations,
   String blessingContentKey,
   PdfFonts fonts, {
   String? blessingFallback,
 }) {
-  return pdfKeepBlockTogether(pw.Column(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
-    children: [
-      pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts),
-      ...pdfOrations(orations, fonts),
-      pdfSectionTitle(liturgyLabels['blessing'] ?? 'Bénédiction', fonts),
-      ...yamlTextPdfWidgets(
-          YamlTextParser.parseText(liturgyLabels[blessingContentKey] ??
-              (blessingFallback ?? blessingContentKey)),
-          fonts,
-          useSymbolColumn: true),
-    ],
-  ));
+  return [
+    pdfSectionTitle(liturgyLabels['oration'] ?? 'Oraison', fonts),
+    ...pdfOrations(orations, fonts),
+    pdfSectionTitle(liturgyLabels['blessing'] ?? 'Bénédiction', fonts),
+    ...yamlTextPdfWidgets(
+        YamlTextParser.parseText(liturgyLabels[blessingContentKey] ??
+            (blessingFallback ?? blessingContentKey)),
+        fonts,
+        useSymbolColumn: true),
+  ];
 }
 
 /// The evangelic canticle (Benedictus/Magnificat/Nunc dimittis): title,
@@ -566,9 +551,8 @@ pw.Widget pdfOrationAndBlessingSection(
 /// compline_office_pdf.dart) and its text in [canticleLanguage].
 /// [fallbackTitle] is used only while there's no canticle to pick a title
 /// from; Compline passes its own ('Cantique de Siméon'), the others the
-/// generic 'Cantique'. Kept on one page unless it's itself more than half
-/// a page long (see pdfKeepBlockTogether).
-pw.Widget pdfEvangelicCanticleSection(
+/// generic 'Cantique'.
+List<pw.Widget> pdfEvangelicCanticleSection(
   Psalm? rawCanticle,
   CanticleLanguage canticleLanguage,
   Map<String, List<String>> antiphons,
@@ -600,8 +584,7 @@ pw.Widget pdfEvangelicCanticleSection(
       widgets.addAll(pdfEvangelicAntiphonsFrame(antiphons, fonts));
     }
   }
-  return pdfKeepBlockTogether(pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start, children: widgets));
+  return widgets;
 }
 
 /// The psalmody: a title, then each psalm with its own title, optional
@@ -610,9 +593,6 @@ pw.Widget pdfEvangelicCanticleSection(
 /// every office's own psalmody loop. [closingVerseAfterIndex]/[closingVerse]
 /// is the Office of Readings' own closing verse, attached after the 3rd
 /// psalm among the ones actually rendered (see readings_office_pdf.dart).
-/// Each psalm is kept on one page unless it's itself more than half a page
-/// long (see pdfKeepBlockTogether) — the "Psalmodie" title above them all
-/// is not part of any one psalm's own block.
 List<pw.Widget> pdfPsalmodySection(
   List<PsalmEntry>? psalmody,
   PdfFonts fonts, {
@@ -661,9 +641,7 @@ List<pw.Widget> pdfPsalmodySection(
           YamlTextParser.parseText(closingVerse!), fonts,
           useSymbolColumn: true));
     }
-    widgets.add(pdfKeepBlockTogether(pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: entryWidgets)));
+    widgets.addAll(entryWidgets);
   }
   return widgets;
 }

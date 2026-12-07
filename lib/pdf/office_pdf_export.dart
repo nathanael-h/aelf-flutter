@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
+import 'package:aelf_flutter/pdf/pdf_page_break.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
 
 /// The office's title for this day, e.g. "Vêpres du 3 décembre 2026" — used
@@ -63,7 +64,7 @@ Future<Uint8List> buildOfficePdfBytes(List<pw.Widget> content,
       margin: pdfPageMargin,
       maxPages: 500,
       footer: (context) => _pageFooter(context.pageNumber, title ?? '', fonts),
-      build: (context) => content,
+      build: (context) => pdfWithPageBreaks(content),
     ),
   );
   return doc.save();

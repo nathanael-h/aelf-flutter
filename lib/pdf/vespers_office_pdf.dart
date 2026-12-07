@@ -51,19 +51,19 @@ List<pw.Widget> buildVespersOfficeContent({
 
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _VespersViewState's own _selectedHymnIndex).
-  widgets.add(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
+  widgets.addAll(pdfHymnSection(data.hymn, selectedHymnIndex, fonts));
 
   // Psalmody
   widgets.addAll(pdfPsalmodySection(data.psalmody, fonts,
       showSubtitle: true, showBiblicalReference: true));
 
   // Short reading + responsory
-  widgets.add(pdfReadingAndResponsorySection(
+  widgets.addAll(pdfReadingAndResponsorySection(
       data.reading, data.responsory, fonts,
       responsoryFallback: liturgyLabels['no-responsory']));
 
   // Evangelic canticle (Magnificat)
-  widgets.add(pdfEvangelicCanticleSection(data.evangelicCanticle,
+  widgets.addAll(pdfEvangelicCanticleSection(data.evangelicCanticle,
       canticleLanguage, data.evangelicAntiphon ?? const {}, fonts,
       svgData: data.canticleSvgData));
 
@@ -85,7 +85,7 @@ List<pw.Widget> buildVespersOfficeContent({
       useSymbolColumn: true));
 
   // Concluding prayer + blessing
-  widgets.add(
+  widgets.addAll(
       pdfOrationAndBlessingSection(data.oration, 'officeBenediction', fonts));
 
   return widgets;

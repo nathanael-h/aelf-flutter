@@ -43,7 +43,7 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
 
   // Hymn — the one chosen on screen (HymnSelectorWithTitle, now controlled
   // by _MiddleOfDayOfficeViewState's own _selectedHymnIndex).
-  widgets.add(pdfHymnSection(hymns, selectedHymnIndex, fonts));
+  widgets.addAll(pdfHymnSection(hymns, selectedHymnIndex, fonts));
 
   // Psalmody
   widgets.addAll(pdfPsalmodySection(psalmody, fonts));
@@ -51,10 +51,10 @@ List<pw.Widget> buildMiddleOfDayOfficeContent({
   // Capitule: short reading, responsory, oration (the hour's own takes
   // precedence over the shared one — see offline_liturgy_middle_of_day_view's
   // _CapituleTab), blessing.
-  widgets.add(pdfReadingAndResponsorySection(
+  widgets.addAll(pdfReadingAndResponsorySection(
       hourOffice?.reading, hourOffice?.responsory, fonts,
       responsoryFallback: liturgyLabels['no-responsory']));
-  widgets.add(pdfOrationAndBlessingSection(
+  widgets.addAll(pdfOrationAndBlessingSection(
       hourOffice?.oration != null ? [hourOffice!.oration!] : sharedOration,
       'shortBlessing',
       fonts));

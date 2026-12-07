@@ -50,8 +50,7 @@ void main() {
   });
 
   group('pdfAntiphonFrame', () {
-    // pdfAntiphonFrame wraps its Column in pdfKeepBlockTogether (see its own
-    // tests in pdf_page_break_test.dart) — unwrap that first.
+    // The frame is never cut by a page break: unwrap its Column first.
     pw.Column columnOf(List<pw.Widget> children) =>
         (pdfAntiphonFrame(children) as pw.Inseparable).child as pw.Column;
 
