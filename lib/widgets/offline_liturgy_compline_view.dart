@@ -229,8 +229,11 @@ class ComplineOfficeDisplay extends StatelessWidget {
       selectedMarialHymnIndex: selectedMarialHymnIndex,
       fonts: fonts,
     );
+    // An eve Compline is dated the next day, like a First Vespers
+    final officeName =
+        definition.isEveCompline ? 'Complies de la veille' : 'Complies';
     await shareOfficePdf(
-        content, officePdfTitle('Complies', definition.context.date));
+        content, officePdfTitle(officeName, definition.context.date));
   }
 
   Widget _buildScrollView(BuildContext context) {

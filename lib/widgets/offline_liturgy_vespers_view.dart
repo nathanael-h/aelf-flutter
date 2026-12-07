@@ -237,8 +237,10 @@ class VespersOfficeDisplay extends StatelessWidget {
     // vespersDefinition.date, not the screen's own date: already tomorrow's
     // for a First Vespers, same as buildVespersOfficeContent's own
     // additionalInfo (see vespers_office_pdf.dart).
+    final officeName =
+        vespersDefinition.isFirstVespers ? 'Premières Vêpres' : 'Vêpres';
     await shareOfficePdf(
-        content, officePdfTitle('Vêpres', vespersDefinition.date));
+        content, officePdfTitle(officeName, vespersDefinition.date));
   }
 
   Widget _buildScrollView(BuildContext context) {
