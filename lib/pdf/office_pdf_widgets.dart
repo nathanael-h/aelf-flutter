@@ -7,6 +7,7 @@ import 'package:offline_liturgy/classes/psalms_class.dart' show Psalm;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:aelf_flutter/utils/small_caps.dart';
 import 'package:aelf_flutter/parsers/psalm_parser.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
@@ -22,9 +23,7 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_commo
     show getPsalmDisplayTitle;
 
 /// Shared, small PDF widgets used by every office export — the PDF
-/// counterparts of the office_common_widgets used on screen. The one visual
-/// simplification left from their Flutter originals: no small caps (titles
-/// use plain bold instead).
+/// counterparts of the office_common_widgets used on screen.
 
 /// A/ antiphon glyph of the LiturgicalSymbols font — see
 /// AntiphonMarkerIcon. Always the classic (serif) codepoint: the PDF export
@@ -57,16 +56,50 @@ PdfColor pdfLiturgicalColorFor(String? colorName) {
   }
 }
 
-/// A section title, as LiturgyPartTitle renders it (bold, in the liturgical
-/// red) — small caps aside, no font for those is embedded.
+/// [text] in synthesized small capitals (see smallCapsRuns): package:pdf
+/// doesn't apply a font's own `smcp` feature. The lines are cut here,
+/// between words: package:pdf would also wrap between two spans, so between
+/// a word's capital and the rest of it.
+pw.Widget _pdfSmallCapsText(String text, pw.TextStyle style,
+    {bool centered = false}) {
+  final smallStyle = style.copyWith(fontSize: style.fontSize! * smallCapsRatio);
+  pw.Widget line(String content) => pw.RichText(
+        text: pw.TextSpan(style: style, children: [
+          for (final run in smallCapsRuns(content))
+            pw.TextSpan(text: run.text, style: run.small ? smallStyle : null),
+        ]),
+      );
+
+  final lines = <String>[];
+  for (final word in text.split(' ')) {
+    final longer = lines.isEmpty ? word : '${lines.last} $word';
+    if (lines.isEmpty) {
+      lines.add(word);
+    } else if (pdfNaturalWidth(line(longer)) <= pdfContentWidth) {
+      lines.last = longer;
+    } else {
+      lines.add(word);
+    }
+  }
+
+  return pw.Column(
+    mainAxisSize: pw.MainAxisSize.min,
+    crossAxisAlignment:
+        centered ? pw.CrossAxisAlignment.center : pw.CrossAxisAlignment.start,
+    children: [for (final content in lines) line(content)],
+  );
+}
+
+/// A section title, as LiturgyPartTitle renders it (bold small capitals, in
+/// the liturgical red).
 pw.Widget pdfSectionTitle(String? text, PdfFonts fonts,
     {bool topSpace = true}) {
   if (text == null || text.isEmpty) return pw.SizedBox();
   return pw.Padding(
     padding: pw.EdgeInsets.only(top: topSpace ? 16 : 0, bottom: 4),
-    child: pw.Text(
+    child: _pdfSmallCapsText(
       text,
-      style: pw.TextStyle(
+      pw.TextStyle(
           font: fonts.bold,
           fontSize: pdfTitleFontSize,
           color: pdfLiturgicalRed),
@@ -110,13 +143,13 @@ pw.Widget pdfOfficeHeader({
 }) {
   final children = <pw.Widget>[
     pw.Center(
-      child: pw.Text(
+      child: _pdfSmallCapsText(
         title ?? '',
-        textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(
+        pw.TextStyle(
             font: fonts.bold,
             fontSize: pdfOfficeTitleFontSize,
             color: pdfLiturgicalRed),
+        centered: true,
       ),
     ),
     pw.SizedBox(height: 8),

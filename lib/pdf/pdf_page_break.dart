@@ -32,6 +32,13 @@ pw.Widget pdfKeepBlockTogether(pw.Widget block) {
   return pw.Inseparable(canSpan: height > pdfContentHeight / 2, child: block);
 }
 
+/// The width [widget] takes when nothing makes it wrap.
+double pdfNaturalWidth(pw.Widget widget) => pw.Widget.measure(
+      widget,
+      context: _measurementContext(),
+      constraints: const pw.BoxConstraints(maxWidth: 100000),
+    ).x;
+
 /// A throwaway page/canvas, never added to any real output document, used
 /// only to give measure() a document context to resolve fonts against.
 /// Built once and reused: the measurement itself doesn't depend on which
