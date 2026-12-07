@@ -5,6 +5,7 @@ import 'package:aelf_flutter/parsers/psalm_parser.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/pdf_theme.dart';
+import 'package:aelf_flutter/pdf/yaml_text_pdf.dart';
 
 /// Same symbol set as BibleVerseId/PsalmWidget render inline (R/, V/, *, +).
 final RegExp _psalmSymbolRegex = RegExp(
@@ -79,23 +80,20 @@ pw.Widget _lineText(
     final style =
         pw.TextStyle(font: font, fontSize: fontSize, decoration: decoration);
 
-    final parts = segment.text.split(_psalmSymbolRegex);
-    final matches = _psalmSymbolRegex.allMatches(segment.text).toList();
+    // PsalmParser leaves R/ and V/ as typed, PsalmWidget turns them into
+    // their glyphs at display time
+    final text = segment.text
+        .replaceAll('R/', YamlTextParser.responseGlyph)
+        .replaceAll('V/', YamlTextParser.versicleGlyph);
+    final parts = text.split(_psalmSymbolRegex);
+    final matches = _psalmSymbolRegex.allMatches(text).toList();
     for (var i = 0; i < parts.length; i++) {
       if (parts[i].isNotEmpty) {
         spans.add(pw.TextSpan(text: parts[i], style: style));
       }
       if (i < matches.length) {
-        final glyph =
-            YamlTextParser.glyphFor(matches[i].group(0)!, classic: true);
-        spans.add(pw.TextSpan(
-          text: glyph,
-          style: pw.TextStyle(
-            font: fonts.symbols,
-            fontSize: fontSize * 0.85,
-            color: symbolColor,
-          ),
-        ));
+        spans.add(pdfSymbolSpan(
+            matches[i].group(0)!, fonts, fontSize * 0.85, symbolColor));
       }
     }
   }

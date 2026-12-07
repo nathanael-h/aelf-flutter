@@ -71,7 +71,7 @@ pw.Widget _buildLine(YamlTextLine line, PdfFonts fonts, double fontSize,
         child: symbol == null
             ? pw.SizedBox()
             : pw.RichText(
-                text: _symbolSpan(symbol, fonts, fontSize * 0.85, red),
+                text: pdfSymbolSpan(symbol, fonts, fontSize * 0.85, red),
               ),
       ),
       pw.Expanded(child: textWidget),
@@ -105,8 +105,8 @@ pw.InlineSpan _segmentSpan(YamlTextSegment segment, PdfFonts fonts,
       children.add(pw.TextSpan(text: parts[i], style: style));
     }
     if (i < matches.length) {
-      children
-          .add(_symbolSpan(matches[i].group(0)!, fonts, fontSize * 0.85, red));
+      children.add(
+          pdfSymbolSpan(matches[i].group(0)!, fonts, fontSize * 0.85, red));
     }
   }
   return pw.TextSpan(children: children);
@@ -114,8 +114,9 @@ pw.InlineSpan _segmentSpan(YamlTextSegment segment, PdfFonts fonts,
 
 /// A liturgical-symbol glyph (R/, V/, *, +), drawn with the LiturgicalSymbols
 /// font — see YamlTextParser.glyphFor, reused here so both renderers agree
-/// on which character represents which symbol.
-pw.InlineSpan _symbolSpan(
+/// on which character represents which symbol. As on screen, a number
+/// following R/ (R/1, R/2...) is a subscript, in the text font.
+pw.InlineSpan pdfSymbolSpan(
     String symbol, PdfFonts fonts, double fontSize, PdfColor red) {
   if (symbol == '/') {
     return pw.TextSpan(
@@ -123,9 +124,22 @@ pw.InlineSpan _symbolSpan(
       style: pw.TextStyle(font: fonts.regular, fontSize: fontSize, color: red),
     );
   }
-  final glyph = YamlTextParser.glyphFor(symbol, classic: true);
+  final isNumberedResponse = symbol.startsWith(YamlTextParser.responseGlyph) &&
+      symbol.length > YamlTextParser.responseGlyph.length;
+  final glyph = YamlTextParser.glyphFor(
+      isNumberedResponse ? YamlTextParser.responseGlyph : symbol,
+      classic: true);
   return pw.TextSpan(
     text: glyph,
     style: pw.TextStyle(font: fonts.symbols, fontSize: fontSize, color: red),
+    children: [
+      if (isNumberedResponse)
+        pw.TextSpan(
+          text: symbol.substring(YamlTextParser.responseGlyph.length),
+          baseline: -fontSize * 0.15,
+          style: pw.TextStyle(
+              font: fonts.regular, fontSize: fontSize * 0.7, color: red),
+        ),
+    ],
   );
 }

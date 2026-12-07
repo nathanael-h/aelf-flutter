@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'package:aelf_flutter/parsers/psalm_parser.dart';
+import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/pdf/pdf_fonts.dart';
 import 'package:aelf_flutter/pdf/psalm_pdf.dart';
 
@@ -35,6 +36,26 @@ void main() {
     final doc = pw.Document();
     doc.addPage(pw.Page(build: (context) => pw.Column(children: widgets)));
     expect(doc.save(), completes);
+  });
+
+  test('R/ and its number are drawn as the liturgical symbol', () {
+    final widgets = psalmPdfWidgets(
+        PsalmParser.parseContent('{1}Louez le Seigneur, R/\nR/2 Alléluia !'),
+        fonts);
+
+    final column = (widgets.single as pw.Padding).child as pw.Column;
+    final text = StringBuffer();
+    for (final row in column.children.cast<pw.Row>()) {
+      final line = ((row.children.last as pw.Expanded).child as pw.Padding)
+          .child as pw.RichText;
+      line.text.visitChildren((span, style, annotation) {
+        if (span is pw.TextSpan) text.write(span.text ?? '');
+        return true;
+      }, null, null);
+    }
+
+    expect(text.toString(), isNot(contains('R/')));
+    expect(text.toString(), contains('${YamlTextParser.responseGlyph}2'));
   });
 
   test('empty content renders no paragraph', () {
