@@ -21,6 +21,12 @@ void main() {
         'Laudes du 1 janvier 2026');
   });
 
+  test('the page number alternates sides, the title opposite', () {
+    expect(pdfFooterEnds(1, 'Vêpres'), (left: 'Vêpres', right: '1'));
+    expect(pdfFooterEnds(2, 'Vêpres'), (left: '2', right: 'Vêpres'));
+    expect(pdfFooterEnds(3, 'Vêpres'), (left: 'Vêpres', right: '3'));
+  });
+
   test('buildOfficePdfBytes accepts a title and still renders real bytes',
       () async {
     final bytes = await buildOfficePdfBytes(

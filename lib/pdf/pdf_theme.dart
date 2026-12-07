@@ -13,6 +13,7 @@ const double pdfBodyFontSize = 16;
 const double pdfTitleFontSize = 20;
 const double pdfOfficeTitleFontSize = 26;
 const double pdfSmallFontSize = 13;
+const double pdfFooterFontSize = 9;
 const double pdfParagraphSpacing = 12;
 
 final pw.EdgeInsets pdfPageMargin =

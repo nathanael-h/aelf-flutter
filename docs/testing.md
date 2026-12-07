@@ -100,6 +100,8 @@ The load-bearing ones:
   against the expected title/content, since the office-level tests below
   only prove each language renders without throwing, not which text came
   out.
+  `office_pdf_export_test.dart` checks the exported file's title and the
+  page footer's alternating sides (`pdfFooterEnds`).
   `psalm_tone_pdf_test.dart` checks `pdfPsalmTone`/`pdfPsalmTones` against a
   score shaped like a real `assets/svg/psalm-tones/*.svg` file (a `<style>`
   element, a bold red mediant mark using the antiphon-red
