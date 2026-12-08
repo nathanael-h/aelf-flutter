@@ -1,5 +1,8 @@
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
+import 'package:aelf_flutter/utils/theme_provider.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 /// `YamlTextParser` renders the offline liturgy's markup — and, through the
 /// shared `LiturgyPartTitle`, some online-origin widgets too. Its typography
@@ -333,6 +336,101 @@ void main() {
           .join();
       final parsed = YamlTextParser.parseText(text);
       expect(join(YamlTextParser.withInitialLetter(parsed)), join(parsed));
+    });
+  });
+
+  // `((Jr 4, 4))` after a quotation of a patristic reading: the reference
+  // leaves the text and becomes a small Bible icon, once per verse quoted.
+  group('biblical references', () {
+    List<YamlTextSegment> segmentsOf(String text) =>
+        YamlTextParser.parseText(text)
+            .expand((p) => p.lines)
+            .expand((l) => l.segments)
+            .toList();
+
+    List<String> referencesOf(String text) => segmentsOf(text)
+        .where((s) => s.isReference)
+        .map((s) => s.text)
+        .toList();
+
+    test('a reference is its own segment, out of the text', () {
+      final segments = segmentsOf('a dit, %Suis-moi% ((Mt 8, 22)). Et ensuite');
+      expect(segments.map((s) => s.text),
+          ['a dit, ', 'Suis-moi', 'Mt 8, 22', '. Et ensuite']);
+      expect(segments.map((s) => s.isReference), [false, false, true, false]);
+      // The quotation stays italic, the reference does not.
+      expect(segments.map((s) => s.isItalic), [false, true, false, false]);
+    });
+
+    test('the space before the reference goes with it', () {
+      expect(flatten(YamlTextParser.parseText('le cœur brisé% ((Ps 50, 19)).')),
+          'le cœur briséPs 50, 19.');
+    });
+
+    test('a reference repeated in the same text is given once', () {
+      expect(
+          referencesOf('%La Vérité a germé% ((Ps 84, 12)), puis '
+              '%du ciel% ((Ps 84, 12)).\n\n%la justice% ((Ps 84, 12))'),
+          ['Ps 84, 12']);
+    });
+
+    test('a reference whose verses were all cited is dropped', () {
+      expect(
+          referencesOf('%a% ((Ez 34, 13-14)) %b% ((Ez 34, 13)) '
+              '%c% ((Ez 34, 14)) %d% ((Ez 34, 13.14))'),
+          ['Ez 34, 13-14']);
+    });
+
+    test('a reference bringing a new verse is kept', () {
+      expect(
+          referencesOf('%a% ((1Jn 1, 3)) %b% ((1Jn 1, 3-5)) '
+              '%c% ((1Jn 2, 3)) %d% ((Jn 1, 3)) %e% ((Ps 113A, 5-6))'),
+          ['1Jn 1, 3', '1Jn 1, 3-5', '1Jn 2, 3', 'Jn 1, 3', 'Ps 113A, 5-6']);
+    });
+
+    test('each text starts afresh', () {
+      expect(referencesOf('%a% ((Mt 8, 22))'), ['Mt 8, 22']);
+      expect(referencesOf('%a% ((Mt 8, 22))'), ['Mt 8, 22']);
+    });
+
+    test('an unknown notation is only compared letter for letter', () {
+      expect(referencesOf('%a% ((cf. Mt 8)) %b% ((cf. Mt 8)) %c% ((Mt 8))'),
+          ['cf. Mt 8', 'Mt 8']);
+    });
+
+    test('plain and unclosed parentheses stay text', () {
+      expect(referencesOf('Paul (Tt 1,7) dit ((ainsi'), isEmpty);
+      expect(flatten(YamlTextParser.parseText('Paul (Tt 1,7) dit ((ainsi')),
+          'Paul (Tt 1,7) dit ((ainsi');
+    });
+
+    test('a reference never holds the initial letter', () {
+      final paragraphs = YamlTextParser.withInitialLetter(
+          YamlTextParser.parseText('((Mt 8, 22)) Suis-moi'));
+      final initial = paragraphs
+          .expand((p) => p.lines)
+          .expand((l) => l.segments)
+          .singleWhere((s) => s.isInitial);
+      expect(initial.text, 'S');
+    });
+
+    testWidgets('a reference is drawn as a Bible icon, not as text',
+        (tester) async {
+      await tester.pumpWidget(ChangeNotifierProvider(
+        create: (_) => ThemeNotifier(),
+        child: MaterialApp(
+          home: Scaffold(
+            body: YamlTextWidget(
+              paragraphs: YamlTextParser.parseText(
+                  '%Suis-moi% ((Mt 8, 22)). %Laisse les morts% ((Mt 8, 22)).'),
+            ),
+          ),
+        ),
+      ));
+      expect(find.byIcon(Icons.menu_book), findsOneWidget);
+      expect(find.byTooltip('Mt 8, 22'), findsOneWidget);
+      expect(find.textContaining('Mt 8', findRichText: true), findsNothing);
+      expect(find.textContaining('((', findRichText: true), findsNothing);
     });
   });
 }

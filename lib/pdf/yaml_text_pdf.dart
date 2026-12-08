@@ -81,6 +81,14 @@ pw.Widget _buildLine(YamlTextLine line, PdfFonts fonts, double fontSize,
 
 pw.InlineSpan _segmentSpan(YamlTextSegment segment, PdfFonts fonts,
     double baseFontSize, PdfColor red) {
+  // No icon to tap on paper: the reference itself, small, in parentheses.
+  if (segment.isReference) {
+    return pw.TextSpan(
+      text: ' (${segment.text})',
+      style: pw.TextStyle(font: fonts.italic, fontSize: baseFontSize * 0.8),
+    );
+  }
+
   if (segment.isSuperscript) {
     return pw.TextSpan(
       text: segment.text,
