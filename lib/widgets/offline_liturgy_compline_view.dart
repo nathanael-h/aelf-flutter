@@ -5,7 +5,8 @@ import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/utils/liturgical_colors.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/classes/compline_class.dart';
-import 'package:offline_liturgy/classes/office_elements_class.dart' show PsalmEntry;
+import 'package:offline_liturgy/classes/office_elements_class.dart'
+    show PsalmEntry;
 import 'package:offline_liturgy/classes/calendar_class.dart';
 import 'package:offline_liturgy/offices/compline/compline_export.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_header_display.dart';
@@ -241,9 +242,9 @@ class ComplineOfficeDisplay extends StatelessWidget {
   Iterable<PsalmTabWidget> _psalmTabs({bool shrinkWrap = false}) {
     final psalms = compline.psalmody ?? const <PsalmEntry>[];
     return buildPsalmTabs(psalms,
-      sharedAntiphon: sharesComplineAntiphon(
-          complineDefinitionsList[selectedKey]!, psalms),
-      shrinkWrap: shrinkWrap);
+        sharedAntiphon: sharesComplineAntiphon(
+            complineDefinitionsList[selectedKey]!, psalms),
+        shrinkWrap: shrinkWrap);
   }
 
   Widget _buildScrollView(BuildContext context) {
@@ -284,7 +285,8 @@ class ComplineOfficeDisplay extends StatelessWidget {
               liturgyLabels['psalmody'] ?? 'Psalmodie',
               left: LiturgyRowLeft.indent,
             ),
-            for (final (index, tab) in _psalmTabs(shrinkWrap: true).indexed) ...[
+            for (final (index, tab)
+                in _psalmTabs(shrinkWrap: true).indexed) ...[
               if (index > 0) SizedBox(height: 18.0 * zoom / 100),
               tab,
             ],

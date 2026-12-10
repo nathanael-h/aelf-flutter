@@ -66,18 +66,21 @@ void main() {
 
     await tester.pumpWidget(frame(true, office));
     await tester.pumpAndSettle();
-    expect(tester.widgetList<PsalmTabWidget>(find.byType(PsalmTabWidget))
-        .map((tab) => tab.antiphonLayout), [
-      PsalmAntiphonLayout.opening,
-      PsalmAntiphonLayout.closing,
-    ]);
+    expect(
+        tester
+            .widgetList<PsalmTabWidget>(find.byType(PsalmTabWidget))
+            .map((tab) => tab.antiphonLayout),
+        [
+          PsalmAntiphonLayout.opening,
+          PsalmAntiphonLayout.closing,
+        ]);
     expect(antiphonsInPsalmTabs(), findsExactly(2));
     final rubrics = find.byType(LiturgyPartRubric);
     expect(rubrics, findsOneWidget);
     expect(tester.widget<LiturgyPartRubric>(rubrics).content,
         'On poursuit sans reprendre l’antienne.');
-    final rubyText = find.descendant(
-        of: rubrics, matching: find.byType(YamlTextWidget));
+    final rubyText =
+        find.descendant(of: rubrics, matching: find.byType(YamlTextWidget));
     final rubricStyle = tester.widget<YamlTextWidget>(rubyText).textStyle;
     expect(rubricStyle?.color, const Color(0xFFF9787E));
     expect(rubricStyle?.fontStyle, isNot(FontStyle.italic));
@@ -108,8 +111,8 @@ void main() {
       (tester) async {
     final (hour, psalms) = (await tester.runAsync(() async {
       final date = DateTime(2026, 6, 29);
-      final calendar = getCalendar(
-          Calendar(), date, 'france', await LiturgyData.load());
+      final calendar =
+          getCalendar(Calendar(), date, 'france', await LiturgyData.load());
       final choices = await middleOfDayDetection(calendar, date, loader);
       final office = await middleOfDayExport(choices.values.first);
       return (office.tierce, office.psalmodyTierce!);
@@ -117,15 +120,15 @@ void main() {
     expect(psalms.map((p) => p.psalm), ['PSALM_119', 'PSALM_120', 'PSALM_121']);
     expect(hour?.antiphon, contains('Pierre'));
     expect(sharesDaytimeAntiphon(hour, psalms), isTrue);
-    final tabs = buildPsalmTabs(psalms,
-        sharedAntiphon: true, shrinkWrap: true).toList();
+    final tabs =
+        buildPsalmTabs(psalms, sharedAntiphon: true, shrinkWrap: true).toList();
     expect(tabs.map((tab) => tab.antiphonLayout), [
       PsalmAntiphonLayout.opening,
       PsalmAntiphonLayout.neither,
       PsalmAntiphonLayout.closing,
     ]);
-    await tester.pumpWidget(frame(
-        true, SingleChildScrollView(child: Column(children: tabs))));
+    await tester.pumpWidget(
+        frame(true, SingleChildScrollView(child: Column(children: tabs))));
     expect(antiphonsInPsalmTabs(), findsExactly(2));
     expect(find.byType(LiturgyPartRubric), findsExactly(2));
   });

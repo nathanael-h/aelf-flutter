@@ -243,10 +243,11 @@ class _OfficeDisplay extends StatelessWidget {
   Iterable<PsalmTabWidget> _psalmTabs({bool shrinkWrap = false}) {
     final psalms =
         psalmodySelector(officeData)?.where((p) => p.psalm != null).toList() ??
-        const <PsalmEntry>[];
+            const <PsalmEntry>[];
     return buildPsalmTabs(psalms,
-      sharedAntiphon: sharesDaytimeAntiphon(hourOfficeSelector(officeData), psalms),
-      shrinkWrap: shrinkWrap);
+        sharedAntiphon:
+            sharesDaytimeAntiphon(hourOfficeSelector(officeData), psalms),
+        shrinkWrap: shrinkWrap);
   }
 
   Widget _buildScrollView(BuildContext context) {
@@ -292,7 +293,8 @@ class _OfficeDisplay extends StatelessWidget {
               liturgyLabels['psalmody'] ?? 'Psalmodie',
               left: LiturgyRowLeft.indent,
             ),
-            for (final (index, tab) in _psalmTabs(shrinkWrap: true).indexed) ...[
+            for (final (index, tab)
+                in _psalmTabs(shrinkWrap: true).indexed) ...[
               if (index > 0) SizedBox(height: 18.0 * zoom / 100),
               tab,
             ],

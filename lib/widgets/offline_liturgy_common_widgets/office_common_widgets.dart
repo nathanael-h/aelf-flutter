@@ -825,8 +825,8 @@ Iterable<PsalmTabWidget> buildPsalmTabs(
       psalm: entry.psalmData,
       antiphon1: antiphons.isNotEmpty ? antiphons.first : null,
       antiphon2: antiphons.length > 1 ? antiphons[1] : null,
-      antiphonLayout: PsalmAntiphonLayout.forEntry(
-          index, psalms.length, shared: sharedAntiphon),
+      antiphonLayout: PsalmAntiphonLayout.forEntry(index, psalms.length,
+          shared: sharedAntiphon),
       shrinkWrap: shrinkWrap,
     );
   }
