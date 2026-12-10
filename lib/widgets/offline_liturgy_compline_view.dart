@@ -1,9 +1,11 @@
+import 'package:aelf_flutter/utils/psalm_antiphon_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/utils/liturgical_colors.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/classes/compline_class.dart';
+import 'package:offline_liturgy/classes/office_elements_class.dart' show PsalmEntry;
 import 'package:offline_liturgy/classes/calendar_class.dart';
 import 'package:offline_liturgy/offices/compline/compline_export.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_header_display.dart';
@@ -236,6 +238,14 @@ class ComplineOfficeDisplay extends StatelessWidget {
         content, officePdfTitle(officeName, definition.context.date));
   }
 
+  Iterable<PsalmTabWidget> _psalmTabs({bool shrinkWrap = false}) {
+    final psalms = compline.psalmody ?? const <PsalmEntry>[];
+    return buildPsalmTabs(psalms,
+      sharedAntiphon: sharesComplineAntiphon(
+          complineDefinitionsList[selectedKey]!, psalms),
+      shrinkWrap: shrinkWrap);
+  }
+
   Widget _buildScrollView(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
     return PinchZoomSelectionArea.scrollAnchored(
@@ -274,20 +284,10 @@ class ComplineOfficeDisplay extends StatelessWidget {
               liturgyLabels['psalmody'] ?? 'Psalmodie',
               left: LiturgyRowLeft.indent,
             ),
-            if (compline.psalmody != null)
-              for (final (index, psalmEntry) in compline.psalmody!.indexed) ...[
-                if (index > 0) SizedBox(height: 18.0 * zoom / 100),
-                PsalmTabWidget(
-                  psalm: psalmEntry.psalmData,
-                  antiphon1: (psalmEntry.antiphon?.isNotEmpty ?? false)
-                      ? psalmEntry.antiphon![0]
-                      : null,
-                  antiphon2: (psalmEntry.antiphon?.length ?? 0) > 1
-                      ? psalmEntry.antiphon![1]
-                      : null,
-                  shrinkWrap: true,
-                ),
-              ],
+            for (final (index, tab) in _psalmTabs(shrinkWrap: true).indexed) ...[
+              if (index > 0) SizedBox(height: 18.0 * zoom / 100),
+              tab,
+            ],
             _ReadingTab(compline: compline, shrinkWrap: true),
             _CanticleTab(compline: compline, shrinkWrap: true),
             _OrationTab(compline: compline, shrinkWrap: true),
@@ -364,16 +364,7 @@ class ComplineOfficeDisplay extends StatelessWidget {
       emptyMessage: liturgyLabels['no-hymn']!,
     ));
 
-    if (compline.psalmody != null) {
-      for (var psalmEntry in compline.psalmody!) {
-        final antiphons = psalmEntry.antiphon ?? [];
-        views.add(PsalmTabWidget(
-          psalm: psalmEntry.psalmData,
-          antiphon1: antiphons.isNotEmpty ? antiphons[0] : null,
-          antiphon2: antiphons.length > 1 ? antiphons[1] : null,
-        ));
-      }
-    }
+    views.addAll(_psalmTabs());
 
     views.addAll([
       _ReadingTab(compline: compline),

@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/utils/psalm_antiphon_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
@@ -239,8 +240,16 @@ class _OfficeDisplay extends StatelessWidget {
     await shareOfficePdf(content, officePdfTitle(officeName, date));
   }
 
+  Iterable<PsalmTabWidget> _psalmTabs({bool shrinkWrap = false}) {
+    final psalms =
+        psalmodySelector(officeData)?.where((p) => p.psalm != null).toList() ??
+        const <PsalmEntry>[];
+    return buildPsalmTabs(psalms,
+      sharedAntiphon: sharesDaytimeAntiphon(hourOfficeSelector(officeData), psalms),
+      shrinkWrap: shrinkWrap);
+  }
+
   Widget _buildScrollView(BuildContext context) {
-    final psalmody = psalmodySelector(officeData);
     final zoom = context.watch<CurrentZoom>().value;
     return PinchZoomSelectionArea.scrollAnchored(
       builder: (context, scrollController) => SingleChildScrollView(
@@ -283,21 +292,10 @@ class _OfficeDisplay extends StatelessWidget {
               liturgyLabels['psalmody'] ?? 'Psalmodie',
               left: LiturgyRowLeft.indent,
             ),
-            if (psalmody != null)
-              for (final (index, psalmEntry)
-                  in psalmody.where((p) => p.psalm != null).indexed) ...[
-                if (index > 0) SizedBox(height: 18.0 * zoom / 100),
-                PsalmTabWidget(
-                  psalm: psalmEntry.psalmData,
-                  antiphon1: (psalmEntry.antiphon?.isNotEmpty ?? false)
-                      ? psalmEntry.antiphon![0]
-                      : null,
-                  antiphon2: (psalmEntry.antiphon?.length ?? 0) > 1
-                      ? psalmEntry.antiphon![1]
-                      : null,
-                  shrinkWrap: true,
-                ),
-              ],
+            for (final (index, tab) in _psalmTabs(shrinkWrap: true).indexed) ...[
+              if (index > 0) SizedBox(height: 18.0 * zoom / 100),
+              tab,
+            ],
             _CapituleTab(
               hourOffice: hourOfficeSelector(officeData),
               officeData: officeData,
@@ -371,20 +369,7 @@ class _OfficeDisplay extends StatelessWidget {
         emptyMessage: liturgyLabels['no-hymn']!,
       ),
     );
-    final psalmody = psalmodySelector(officeData);
-    if (psalmody != null) {
-      for (var psalmEntry in psalmody) {
-        if (psalmEntry.psalm == null) continue;
-        final antiphons = psalmEntry.antiphon ?? [];
-        views.add(
-          PsalmTabWidget(
-            psalm: psalmEntry.psalmData,
-            antiphon1: antiphons.isNotEmpty ? antiphons[0] : null,
-            antiphon2: antiphons.length > 1 ? antiphons[1] : null,
-          ),
-        );
-      }
-    }
+    views.addAll(_psalmTabs());
     views.add(
       _CapituleTab(
         hourOffice: hourOfficeSelector(officeData),
