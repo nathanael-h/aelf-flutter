@@ -120,6 +120,8 @@ class PsalmDisplayWidget extends StatelessWidget {
     this.antiphon1,
     this.antiphon2,
     this.antiphon3,
+    this.showOpeningAntiphon = true,
+    this.showClosingAntiphon = true,
     this.verseAfter,
     this.svgData,
     this.isScrollMode = false,
@@ -129,6 +131,8 @@ class PsalmDisplayWidget extends StatelessWidget {
   final String? antiphon1;
   final String? antiphon2;
   final String? antiphon3;
+  final bool showOpeningAntiphon;
+  final bool showClosingAntiphon;
   final String? verseAfter;
   final List<String>? svgData;
   final bool isScrollMode;
@@ -152,7 +156,7 @@ class PsalmDisplayWidget extends StatelessWidget {
           displayPsalm: p,
           isScrollMode: isScrollMode,
           zoom: zoom,
-          antiphonBlock: antiphonBlock,
+          antiphonBlock: showOpeningAntiphon ? antiphonBlock : null,
         ),
         if (svgData != null && svgData!.isNotEmpty)
           PsalmToneWidget(svgData: svgData!),
@@ -164,7 +168,7 @@ class PsalmDisplayWidget extends StatelessWidget {
           textDirection: textDirectionFor(language),
         ),
 
-        if (antiphonBlock != null) ...[
+        if (showClosingAntiphon && antiphonBlock != null) ...[
           SizedBox(height: 14.0 * zoom / 100),
           antiphonBlock,
         ],

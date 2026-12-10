@@ -10,8 +10,10 @@ import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/localSolemnitiesState.dart';
 import 'package:aelf_flutter/utils/liturgical_colors.dart';
+import 'package:aelf_flutter/utils/psalm_antiphon_layout.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/widgets/liturgy_part_title.dart';
+import 'package:aelf_flutter/widgets/liturgy_part_rubric.dart';
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_frame.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/choice_selectors.dart';
@@ -812,6 +814,24 @@ class HymnsTabWidget extends StatelessWidget {
   }
 }
 
+Iterable<PsalmTabWidget> buildPsalmTabs(
+  List<PsalmEntry> psalms, {
+  required bool sharedAntiphon,
+  required bool shrinkWrap,
+}) sync* {
+  for (final (index, entry) in psalms.indexed) {
+    final antiphons = entry.antiphon ?? const <String>[];
+    yield PsalmTabWidget(
+      psalm: entry.psalmData,
+      antiphon1: antiphons.isNotEmpty ? antiphons.first : null,
+      antiphon2: antiphons.length > 1 ? antiphons[1] : null,
+      antiphonLayout: PsalmAntiphonLayout.forEntry(
+          index, psalms.length, shared: sharedAntiphon),
+      shrinkWrap: shrinkWrap,
+    );
+  }
+}
+
 class PsalmTabWidget extends StatelessWidget {
   const PsalmTabWidget({
     super.key,
@@ -821,6 +841,7 @@ class PsalmTabWidget extends StatelessWidget {
     this.verseAfter,
     this.shrinkWrap = false,
     this.svgData,
+    this.antiphonLayout = PsalmAntiphonLayout.both,
   });
 
   final Psalm? psalm;
@@ -829,11 +850,15 @@ class PsalmTabWidget extends StatelessWidget {
   final String? verseAfter;
   final bool shrinkWrap;
   final List<String>? svgData;
+  final PsalmAntiphonLayout antiphonLayout;
 
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
     final hasSvg = svgData != null && svgData!.isNotEmpty;
+    final continuation = antiphonLayout.showsClosing
+        ? null
+        : const LiturgyPartRubric('On poursuit sans reprendre l’antienne.');
 
     // Tab mode with SVG: CustomScrollView keeps the tone partition pinned while
     // the user scrolls through the psalm. The next psalm's header pushes it off.
@@ -843,8 +868,8 @@ class PsalmTabWidget extends StatelessWidget {
           SliverToBoxAdapter(
             child: PsalmDisplayHeader(
               psalm: psalm,
-              antiphon1: antiphon1,
-              antiphon2: antiphon2,
+              antiphon1: antiphonLayout.showsOpening ? antiphon1 : null,
+              antiphon2: antiphonLayout.showsOpening ? antiphon2 : null,
               isScrollMode: false,
             ),
           ),
@@ -858,13 +883,14 @@ class PsalmTabWidget extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: 16.0 * zoom / 100),
                 child: PsalmDisplayBody(
                   psalm: psalm,
-                  antiphon1: antiphon1,
-                  antiphon2: antiphon2,
+                  antiphon1: antiphonLayout.showsClosing ? antiphon1 : null,
+                  antiphon2: antiphonLayout.showsClosing ? antiphon2 : null,
                   verseAfter: verseAfter,
                 ),
               ),
             ),
           ),
+          if (continuation != null) SliverToBoxAdapter(child: continuation),
           SliverToBoxAdapter(child: SizedBox(height: 24.0 * zoom / 100)),
         ],
       );
@@ -884,7 +910,13 @@ class PsalmTabWidget extends StatelessWidget {
           verseAfter: verseAfter,
           svgData: svgData,
           isScrollMode: shrinkWrap,
+          showOpeningAntiphon: antiphonLayout.showsOpening,
+          showClosingAntiphon: antiphonLayout.showsClosing,
         ),
+        if (continuation != null) ...[
+          SizedBox(height: 12.0 * zoom / 100),
+          continuation,
+        ],
       ],
     );
   }
