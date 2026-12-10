@@ -13,6 +13,7 @@ import 'package:aelf_flutter/utils/liturgical_colors.dart';
 import 'package:aelf_flutter/utils/psalm_antiphon_layout.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/widgets/liturgy_part_title.dart';
+import 'package:aelf_flutter/widgets/liturgy_part_rubric.dart';
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_frame.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/choice_selectors.dart';
@@ -855,6 +856,9 @@ class PsalmTabWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
     final hasSvg = svgData != null && svgData!.isNotEmpty;
+    final continuation = antiphonLayout.showsClosing
+        ? null
+        : const LiturgyPartRubric('On poursuit sans reprendre l’antienne.');
 
     // Tab mode with SVG: CustomScrollView keeps the tone partition pinned while
     // the user scrolls through the psalm. The next psalm's header pushes it off.
@@ -886,6 +890,7 @@ class PsalmTabWidget extends StatelessWidget {
               ),
             ),
           ),
+          if (continuation != null) SliverToBoxAdapter(child: continuation),
           SliverToBoxAdapter(child: SizedBox(height: 24.0 * zoom / 100)),
         ],
       );
@@ -908,6 +913,10 @@ class PsalmTabWidget extends StatelessWidget {
           showOpeningAntiphon: antiphonLayout.showsOpening,
           showClosingAntiphon: antiphonLayout.showsClosing,
         ),
+        if (continuation != null) ...[
+          SizedBox(height: 12.0 * zoom / 100),
+          continuation,
+        ],
       ],
     );
   }
