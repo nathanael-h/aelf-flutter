@@ -679,11 +679,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: vannes-toulouse
-      resolved-ref: "0c0d524ca85f24bc73dde0b868ea71b8190eb38f"
+      ref: auch-amiens
+      resolved-ref: "8a9ac6ab88dda65301b148d3211caeeaebdd7e29"
       url: "https://github.com/franzoom/offline-liturgy.git"
     source: git
-    version: "3.1.0"
+    version: "3.2.0"
   package_config:
     dependency: transitive
     description:
