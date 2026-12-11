@@ -57,4 +57,14 @@ void main() {
     doc.addPage(pw.Page(build: (context) => pw.Column(children: widgets)));
     expect(doc.save(), completes);
   });
+
+  test('a biblical reference is printed in parentheses', () {
+    final paragraphs =
+        YamlTextParser.parseText('%Suis-moi% ((Mt 8, 22)). Et ensuite.');
+    final widgets = yamlTextPdfWidgets(paragraphs, fonts);
+    expect(widgets, hasLength(1));
+    final doc = pw.Document();
+    doc.addPage(pw.Page(build: (context) => pw.Column(children: widgets)));
+    expect(doc.save(), completes);
+  });
 }
