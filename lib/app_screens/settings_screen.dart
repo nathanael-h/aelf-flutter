@@ -8,6 +8,7 @@ import 'package:aelf_flutter/widgets/location_selector_widget.dart';
 import 'package:aelf_flutter/utils/location_service.dart';
 import 'package:aelf_flutter/utils/geolocalisation_service.dart';
 import 'package:aelf_flutter/widgets/geolocation_setting.dart';
+import 'package:aelf_flutter/widgets/text_zoom_slider.dart';
 import 'package:aelf_flutter/utils/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -226,17 +227,7 @@ class SettingsMenuState extends State<SettingsMenu> {
                     ],
                   ),
                 ),
-                Container(
-                  margin: const EdgeInsets.fromLTRB(0, 0, 20, 0),
-                  child: Slider(
-                    min: 60,
-                    max: 300,
-                    divisions: 48,
-                    value: currentZoom.value,
-                    onChanged: (v) => currentZoom.updateZoom(v, persist: false),
-                    onChangeEnd: (_) => currentZoom.persist(),
-                  ),
-                ),
+                TextZoomSlider(zoom: currentZoom),
               ],
             );
           },
