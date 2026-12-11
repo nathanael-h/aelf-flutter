@@ -232,7 +232,7 @@ class PsalmWidget extends StatelessWidget {
             fontSize: PsalmConfig.textSize, height: PsalmConfig.lineSpacing);
     final symbolRegex = RegExp(
         '(${YamlTextParser.responsePattern}|${YamlTextParser.versicleGlyph}|'
-        '\\*|\\+)');
+        '\\*|\\+|\\[|\\])');
 
     for (var segment in line.segments) {
       final text = segment.text
@@ -257,6 +257,11 @@ class PsalmWidget extends StatelessWidget {
         symbolRegex,
         onMatch: (m) {
           final match = m.group(0)!;
+          if (match == '[' || match == ']') {
+            spans.add(TextSpan(
+                text: match, style: style.copyWith(color: symbolColor)));
+            return '';
+          }
           final fontSize = (style.fontSize ?? PsalmConfig.textSize) * 0.85;
           final glyphStyle = style.copyWith(
             color: symbolColor,
