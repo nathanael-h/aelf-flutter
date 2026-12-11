@@ -266,6 +266,14 @@ font or text direction instead of falling back to French.
   preference: hidden outside "mode développé", unhighlighted by default,
   and highlighted (like a selected votive office) after selection.
 
+### Optional imprecatory verses
+
+`widgets/imprecatory_brackets_test.dart` checks that only the square brackets in a
+psalm use the rubric color, in both light and dark themes. Parentheses, text
+outside the psalm renderer, and PDF output remain unchanged. The widget
+tests also check at phone width that Psalm 58 retains its surrounding text
+when filtered by the engine, without rendering a locator for the omission.
+
 ### Shared widgets and the theme
 
 A lot of the UI is used by *both* liturgies, so a change made while building
