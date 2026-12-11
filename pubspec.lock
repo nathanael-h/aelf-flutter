@@ -680,7 +680,7 @@ packages:
     description:
       path: "."
       ref: auch-amiens
-      resolved-ref: "8a9ac6ab88dda65301b148d3211caeeaebdd7e29"
+      resolved-ref: "90f7946d31d665dfa380e5c0cf34775014252ef1"
       url: "https://github.com/franzoom/offline-liturgy.git"
     source: git
     version: "3.2.0"
