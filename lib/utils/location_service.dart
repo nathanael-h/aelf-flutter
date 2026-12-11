@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
 
@@ -29,9 +30,8 @@ class LocationService {
 
   static String? _searchTree(
       String locationId, LocationNode node, String prefix) {
-    final name = prefix.isEmpty
-        ? node.location.frenchName
-        : '$prefix > ${node.location.frenchName}';
+    final label = capitalizeFirst(node.location.frenchName);
+    final name = prefix.isEmpty ? label : '$prefix > $label';
     if (node.location.id == locationId) return name;
     for (final child in node.children) {
       final result = _searchTree(locationId, child, name);
