@@ -4,6 +4,19 @@ import 'package:aelf_flutter/models/changelog_entry.dart';
 /// version » and the rest under « Historique des changements ».
 final List<ChangelogEntry> changelogEntries = [
   ChangelogEntry(
+      version: "2.1.1", date: "11/12/2026", description: """Nouveautés :
+- Propres des diocèses d’Auch et d’Amiens.
+- Saint Charles de Foucauld et saint Daniel Brottier : leurs textes sont disponibles dans tous les diocèses français qui les célèbrent.
+- Tierce, Sexte, None et Complies du temps pascal : quand une seule antienne vaut pour toute la psalmodie, elle n’est dite qu’au début et à la fin.
+
+Corrections :
+- Le psaume invitatoire proposé n’est plus l’un des psaumes de l’office des lectures du jour.
+- Antiennes invitatoires de l’Avent.
+- Magnificat : les versets 46 et 47 sont distingués.
+- Cantiques latins : les demi-versets sont rétablis.
+- Prière eucharistique III : coquilles et rubriques manquantes.
+- Diverses corrections de textes."""),
+  ChangelogEntry(
       version: "2.0.2", date: "07/12/2026", description: """Nouveautés :
 - Les offices peuvent être exportés en PDF, avec le bouton « Partager ».
 - Propres des diocèses de Vannes et de Toulouse.
