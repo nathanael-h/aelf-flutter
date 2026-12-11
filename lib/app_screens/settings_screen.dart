@@ -134,7 +134,7 @@ class SettingsMenuState extends State<SettingsMenu> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionHeader(context, 'Mode Avancé'),
+            _buildSectionHeader(context, 'Mode avancé'),
             _buildModeDeveloppeSection(context, advancedModeEnabled),
             _buildSectionHeader(context, 'Affichage'),
             _buildAffichageSection(context),
@@ -165,7 +165,7 @@ class SettingsMenuState extends State<SettingsMenu> {
       secondary: _rowIcon(Icons.bolt),
       minLeadingWidth: _rowLeadingWidth,
       horizontalTitleGap: _rowTitleGap,
-      title: const Text('Activer le Mode Avancé'),
+      title: const Text('Activer le mode avancé'),
       subtitle:
           const Text('Afficher les mémoires et les choix de communs, et autres '
               'fonctionnalités avancées.'),
