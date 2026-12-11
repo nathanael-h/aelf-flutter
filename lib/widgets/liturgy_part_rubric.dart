@@ -18,6 +18,7 @@ class LiturgyPartRubric extends StatelessWidget {
         paragraphs: YamlTextParser.parseText(content!),
         textStyle: TextStyle(
           color: Theme.of(context).colorScheme.secondary,
+          fontStyle: FontStyle.italic,
           fontSize: 12 * (zoom ?? 100) / 100,
           height: 1.4,
         ),

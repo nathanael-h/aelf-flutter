@@ -858,7 +858,7 @@ class PsalmTabWidget extends StatelessWidget {
     final hasSvg = svgData != null && svgData!.isNotEmpty;
     final continuation = antiphonLayout.showsClosing
         ? null
-        : const LiturgyPartRubric('On poursuit sans reprendre l’antienne.');
+        : const LiturgyPartRubric('(on ne reprend pas l’antienne)');
 
     // Tab mode with SVG: CustomScrollView keeps the tone partition pinned while
     // the user scrolls through the psalm. The next psalm's header pushes it off.

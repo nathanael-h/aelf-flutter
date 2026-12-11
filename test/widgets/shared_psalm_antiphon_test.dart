@@ -78,12 +78,12 @@ void main() {
     final rubrics = find.byType(LiturgyPartRubric);
     expect(rubrics, findsOneWidget);
     expect(tester.widget<LiturgyPartRubric>(rubrics).content,
-        'On poursuit sans reprendre l’antienne.');
+        '(on ne reprend pas l’antienne)');
     final rubyText =
         find.descendant(of: rubrics, matching: find.byType(YamlTextWidget));
     final rubricStyle = tester.widget<YamlTextWidget>(rubyText).textStyle;
     expect(rubricStyle?.color, const Color(0xFFF9787E));
-    expect(rubricStyle?.fontStyle, isNot(FontStyle.italic));
+    expect(rubricStyle?.fontStyle, FontStyle.italic);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(frame(false, office));
