@@ -225,6 +225,8 @@ class PsalmWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start, children: lineWidgets);
   }
 
+  static const _omissionMarker = r'\[\d+(?:–\d+)?\]';
+
   Widget _buildLineText(TextLine line, bool classic) {
     final spans = <InlineSpan>[];
     final baseStyle = verseStyle ??
@@ -232,7 +234,7 @@ class PsalmWidget extends StatelessWidget {
             fontSize: PsalmConfig.textSize, height: PsalmConfig.lineSpacing);
     final symbolRegex = RegExp(
         '(${YamlTextParser.responsePattern}|${YamlTextParser.versicleGlyph}|'
-        '\\*|\\+|\\[|\\])');
+        '\\*|\\+|$_omissionMarker|\\[|\\])');
 
     for (var segment in line.segments) {
       final text = segment.text
@@ -257,6 +259,17 @@ class PsalmWidget extends StatelessWidget {
         symbolRegex,
         onMatch: (m) {
           final match = m.group(0)!;
+          // "[6–9]", left by the engine in place of omitted verses, reads
+          // as verse numbers: same colour and size as the left column.
+          if (match.length > 1 && match.startsWith('[')) {
+            spans.add(TextSpan(
+                text: match,
+                style: style.copyWith(
+                    color: symbolColor,
+                    fontSize:
+                        verseFontSize * zoom / 100 * verseIdFontSizeFactor)));
+            return '';
+          }
           if (match == '[' || match == ']') {
             spans.add(TextSpan(
                 text: match, style: style.copyWith(color: symbolColor)));

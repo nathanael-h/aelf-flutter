@@ -272,7 +272,8 @@ font or text direction instead of falling back to French.
 psalm use the rubric color, in both light and dark themes. Parentheses, text
 outside the psalm renderer, and PDF output remain unchanged. The widget
 tests also check at phone width that Psalm 58 retains its surrounding text
-when filtered by the engine, without rendering a locator for the omission.
+when filtered by the engine, and that the markers left in place of omitted
+verses (`[6–9]`) use the rubric color and the verse number size.
 
 ### Shared widgets and the theme
 
