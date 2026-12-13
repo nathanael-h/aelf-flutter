@@ -94,13 +94,12 @@ void main() {
       final hidden = spansFor(choices.at(0)).map((s) => s.text).join();
       expect(hidden, contains('Le soir, ils reviennent.'));
       expect(hidden, isNot(contains('guider')));
-      expect(hidden, isNot(contains('[')));
-      expect(hidden, isNot(contains(']')));
+      expect(hidden, contains('[6–7]'));
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('a real Psalm 58 has no added locator when filtered',
+  testWidgets('a real Psalm 58 names its omitted verses when filtered',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(393, 852);
@@ -129,8 +128,8 @@ void main() {
           );
 
       await tester.pumpWidget(frame(original.withoutImprecatoryVerses()));
-      expect(find.text('[6–9]'), findsNothing);
-      expect(find.text('[12–16]'), findsNothing);
+      expect(find.text('[6–9]'), findsOneWidget);
+      expect(find.text('[12–16]'), findsOneWidget);
       expect(find.textContaining('traîtres de malheur', findRichText: true),
           findsNothing);
       final before = find.textContaining('Dieu d’Israël', findRichText: true);
@@ -148,5 +147,33 @@ void main() {
       expect(find.textContaining('païens', findRichText: true), findsWidgets);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('an omission marker is red and sized like verse numbers',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CurrentZoom()),
+        ChangeNotifierProvider(create: (_) => ThemeNotifier()),
+      ],
+      child: MaterialApp(
+        theme: light,
+        home: const Scaffold(
+          body: PsalmFromMarkdown(content: '{6}Texte.\n[6–9]\n{10}Suite.'),
+        ),
+      ),
+    ));
+    final styles = <String, TextStyle?>{};
+    for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+      rich.text.visitChildren((span) {
+        if (span is TextSpan && span.text != null) {
+          styles[span.text!] = span.style;
+        }
+        return true;
+      });
+    }
+    expect(styles['[6–9]']?.color, light.colorScheme.secondary);
+    expect(styles['[6–9]']?.fontSize, 10);
   });
 }
