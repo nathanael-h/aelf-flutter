@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
+
+import 'package:aelf_flutter/utils/office_schedule.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final String keyLastVersionInstalled = 'keyLastVersionInstalled';
@@ -21,6 +24,7 @@ final String keyAdvancedMode = 'advanced_mode_enabled';
 final String keyCanticleLanguage = 'canticle_language';
 final String keyOriginalPsalmLanguage = 'use_original_psalm_language';
 final String keyTeDeumLatin = 'te_deum_latin';
+final String keyOfficeSchedule = 'office_start_times';
 
 Future<void> setRegion(String newRegion) async {
   SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -242,6 +246,27 @@ Future<void> setPsalmSvgEnabled(bool enabled) async {
 Future<void> removeObsoletePsalmSvgSource() async {
   SharedPreferences prefs = await SharedPreferences.getInstance();
   await prefs.remove('psalm_svg_source');
+}
+
+/// The office start times set by the reader, [OfficeSchedule.standard] if none.
+Future<OfficeSchedule> getOfficeSchedule() async {
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  final stored = prefs.getString(keyOfficeSchedule);
+  if (stored == null) return OfficeSchedule.standard;
+  try {
+    return OfficeSchedule.fromJson(jsonDecode(stored));
+  } on FormatException {
+    return OfficeSchedule.standard;
+  }
+}
+
+Future<void> setOfficeSchedule(OfficeSchedule schedule) async {
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  if (schedule.isStandard) {
+    await prefs.remove(keyOfficeSchedule);
+  } else {
+    await prefs.setString(keyOfficeSchedule, jsonEncode(schedule.toJson()));
+  }
 }
 
 String _getDefaultRegionFromLocale() {

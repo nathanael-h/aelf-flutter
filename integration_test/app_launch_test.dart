@@ -29,7 +29,7 @@ void main() {
     await openSectionMenu(tester);
     expect(find.byType(LeftMenu), findsOneWidget);
 
-    final sections = listedSections(tester);
+    final sections = await listedSections(tester);
     expect(sections, isNotEmpty);
     expect(sections, contains('Bible'));
     expect(sections, contains(startupSection),

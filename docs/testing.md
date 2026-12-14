@@ -184,8 +184,22 @@ reached, treat any id containing `africa` as `afrique`, and fall back to
   a weekday, with the flag both ways, and checks every result is a section
   `appSections` defines *and* one `LeftMenu` lists for that flag state.
   Opening on a hidden section would strand the user. It also checks the date
-  of the office (the previous day's Compline before 3h, across month and year
-  boundaries) and the 2-hour rule for reopening on the current office.
+  of the office (the previous day's Compline before the Readings, 3h by
+  default, across month and year
+  boundaries) and the delay before reopening on the current office: 1 hour,
+  2 hours with the online liturgy. With start times set by the reader, it
+  checks that the offices, Sunday Mass and the change of day follow them, that
+  the online liturgy ignores them, and that moving the start of the Readings
+  does not by itself change the day shown.
+- **`test/utils/office_schedule_test.dart`** keeps those start times
+  consistent (offices in the order of the day, Sunday Mass between the
+  Readings and Sext) and checks their storage: the defaults (Readings 3h,
+  Lauds 7h, Sunday Mass 8h, Terce 9h, Sext 12h, None 15h, Vespers 18h, Compline
+  21h) on a fresh install or an unreadable value.
+- **`test/widgets/office_hours_screen_test.dart`** sets a time in the settings
+  screen, resets it, and checks a time breaking the order is refused.
+- **`test/widgets/movable_feasts_screen_test.dart`** checks each choice of the
+  movable feasts screen changes its own feast's date.
 - **`test/states/liturgy_state_coherence_test.dart`** builds a real
   `LiturgyState` and checks it applies all of that: startup defaults, an
   invalid stored region being replaced and written back, `selectOfflineLocation`
@@ -364,7 +378,7 @@ its own report in `build/test-results/integration-<file>.xml`.
 | --- | --- | --- |
 | `app_launch_test.dart` | the app boots, the shell renders, navigation works | blocking |
 | `online_liturgy_test.dart` | with the flag off, every online office opens; nothing offline leaks in | blocking |
-| `feature_flag_test.dart` | fresh install is on the offline offices; the menu swaps correctly both ways | blocking |
+| `feature_flag_test.dart` | fresh install is on the offline offices; the menu swaps correctly both ways; the settings open the office hours and movable feasts screens | blocking |
 | `offline_liturgy_test.dart` | the in-development offline offices | non-blocking |
 
 `offline_liturgy_test.dart` is `allow_failure: true`: a half-finished offline
@@ -382,6 +396,13 @@ integration test is what actually caught it, since a plain `flutter test`
 does not report those).
 
 ### Conventions
+
+The drawer only builds the rows near the screen, and its last one
+("Calendrier Liturgique") is below the fold of the default desktop window: the
+harness scrolls the drawer to tap a section (`tapSection`, `tapSectionByName`)
+and to list them (`listedSections`, `listedSectionNames`, both async). Reading
+the built rows alone misses sections, and makes an "is not listed" assertion
+pass for the wrong reason.
 
 Two rules keep the suite stable — `integration_test/helpers/app_harness.dart`
 has the details:

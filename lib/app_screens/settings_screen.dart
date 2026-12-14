@@ -1,3 +1,5 @@
+import 'package:aelf_flutter/app_screens/movable_feasts_screen.dart';
+import 'package:aelf_flutter/app_screens/office_hours_screen.dart';
 import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
@@ -147,6 +149,10 @@ class SettingsMenuState extends State<SettingsMenu> {
                 _buildLecturesSection(context),
               ],
             ],
+            if (isOfflineEnabled) ...[
+              _buildSectionHeader(context, 'Offices'),
+              _buildOfficeHoursSection(context),
+            ],
             _buildSectionHeader(context, 'Localisation'),
             _buildLocalisationSection(
                 context, isOfflineEnabled, advancedModeEnabled),
@@ -249,6 +255,23 @@ class SettingsMenuState extends State<SettingsMenu> {
     );
   }
 
+  Widget _buildOfficeHoursSection(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 16, right: 20),
+      leading: _rowIcon(Icons.schedule),
+      minLeadingWidth: _rowLeadingWidth,
+      horizontalTitleGap: _rowTitleGap,
+      title: const Text('Heures des offices'),
+      subtitle: const Text(
+        'Choisir l’heure à laquelle chaque office est proposé',
+        style: TextStyle(fontSize: 14),
+      ),
+      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (context) => const OfficeHoursScreen())),
+    );
+  }
+
   Widget _buildLocalisationSection(
       BuildContext context, bool isOfflineEnabled, bool advancedModeEnabled) {
     final String currentRegion = context.watch<LiturgyState>().region;
@@ -319,150 +342,23 @@ class SettingsMenuState extends State<SettingsMenu> {
           ),
           if (GeolocalisationService.isSupportedPlatform)
             const GeolocationSetting(),
-          const SizedBox(height: 24),
           if (advancedModeEnabled)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.secondary,
-                    width: 1.5,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                      child: Text(
-                        'Modification manuelle des fêtes changeantes',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.secondary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                    Builder(builder: (context) {
-                      final state = context.watch<LiturgyState>();
-                      final epiphany = state.epiphanyDateOverride ??
-                          state.locationEpiphanyDate;
-                      return ListTile(
-                        contentPadding:
-                            const EdgeInsets.only(left: 16, right: 16),
-                        title: const Text("Date de l'Épiphanie"),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SegmentedButton<String>(
-                                style: SegmentedButton.styleFrom(
-                                  selectedBackgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  selectedForegroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                ),
-                                segments: const [
-                                  ButtonSegment(
-                                      value: 'day', label: Text('6 janvier')),
-                                  ButtonSegment(
-                                      value: 'sunday', label: Text('Dimanche')),
-                                ],
-                                selected: {epiphany},
-                                onSelectionChanged: (Set<String> selection) {
-                                  context
-                                      .read<LiturgyState>()
-                                      .updateEpiphanyDate(selection.first);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                    Builder(builder: (context) {
-                      final state = context.watch<LiturgyState>();
-                      final ascension = state.ascensionDateOverride ??
-                          state.locationAscensionDate;
-                      return ListTile(
-                        contentPadding:
-                            const EdgeInsets.only(left: 16, right: 16),
-                        title: const Text("Date de l'Ascension"),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SegmentedButton<String>(
-                                style: SegmentedButton.styleFrom(
-                                  selectedBackgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  selectedForegroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                ),
-                                segments: const [
-                                  ButtonSegment(
-                                      value: 'thursday', label: Text('Jeudi')),
-                                  ButtonSegment(
-                                      value: 'sunday', label: Text('Dimanche')),
-                                ],
-                                selected: {ascension},
-                                onSelectionChanged: (Set<String> selection) {
-                                  context
-                                      .read<LiturgyState>()
-                                      .updateAscensionDate(selection.first);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                    Builder(builder: (context) {
-                      final state = context.watch<LiturgyState>();
-                      final corpus = state.corpusDominiDateOverride ??
-                          state.locationCorpusDominiDate;
-                      return ListTile(
-                        contentPadding:
-                            const EdgeInsets.only(left: 16, right: 16),
-                        title: const Text('Date du Corpus Domini'),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SegmentedButton<String>(
-                                style: SegmentedButton.styleFrom(
-                                  selectedBackgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  selectedForegroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                ),
-                                segments: const [
-                                  ButtonSegment(
-                                      value: 'thursday', label: Text('Jeudi')),
-                                  ButtonSegment(
-                                      value: 'sunday', label: Text('Dimanche')),
-                                ],
-                                selected: {corpus},
-                                onSelectionChanged: (Set<String> selection) {
-                                  context
-                                      .read<LiturgyState>()
-                                      .updateCorpusDominiDate(selection.first);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 8),
-                  ],
-                ),
+            ListTile(
+              contentPadding: const EdgeInsets.only(left: 16, right: 20),
+              leading: _rowIcon(Icons.event_repeat),
+              minLeadingWidth: _rowLeadingWidth,
+              horizontalTitleGap: _rowTitleGap,
+              title: const Text('Fêtes changeantes'),
+              subtitle: const Text(
+                'Modifier la date de l’Épiphanie, de l’Ascension et du '
+                'Corpus Domini',
+                style: TextStyle(fontSize: 14),
               ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => const MovableFeastsScreen())),
             ),
         ],
       ],

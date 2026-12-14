@@ -3,11 +3,13 @@ import 'package:aelf_flutter/utils/bibleDbProvider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:aelf_flutter/states/localSolemnitiesState.dart';
+import 'package:aelf_flutter/states/officeScheduleState.dart';
 import 'package:aelf_flutter/states/pageState.dart';
 import 'package:aelf_flutter/states/pdfExportState.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/selectedCelebrationState.dart';
 import 'package:aelf_flutter/states/biblePositionState.dart';
+import 'package:aelf_flutter/utils/office_schedule.dart';
 import 'package:aelf_flutter/utils/settings.dart';
 import 'package:aelf_flutter/utils/system_bars.dart';
 import 'package:aelf_flutter/utils/theme_provider.dart';
@@ -45,7 +47,10 @@ Future<void> runAelfApp() async {
   // FeatureFlagsState / the "Mode défilement" toggle) start with the right
   // value instead of flashing while their own async load is still pending.
   final offlineLiturgyEnabled = await getFeatureOfflineLiturgy();
-  runApp(MyApp(initialOfflineLiturgyEnabled: offlineLiturgyEnabled));
+  final officeSchedule = await getOfficeSchedule();
+  runApp(MyApp(
+      initialOfflineLiturgyEnabled: offlineLiturgyEnabled,
+      initialOfficeSchedule: officeSchedule));
   // Initialize FFI
   sqfliteFfiInit();
   // Change the default factory
@@ -57,7 +62,12 @@ Future<void> runAelfApp() async {
 class MyApp extends StatelessWidget {
   final bool? initialOfflineLiturgyEnabled;
 
-  MyApp({super.key, this.initialOfflineLiturgyEnabled});
+  final OfficeSchedule? initialOfficeSchedule;
+
+  MyApp(
+      {super.key,
+      this.initialOfflineLiturgyEnabled,
+      this.initialOfficeSchedule});
 
   // This widget is the root of your application.
 
@@ -80,6 +90,9 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<FeatureFlagsState>(
             create: (_) => FeatureFlagsState(
                 initialOfflineLiturgyEnabled: initialOfflineLiturgyEnabled)),
+        ChangeNotifierProvider<OfficeScheduleState>(
+            create: (_) =>
+                OfficeScheduleState(initialSchedule: initialOfficeSchedule)),
         ChangeNotifierProvider<SelectedCelebrationState>(
             create: (_) => SelectedCelebrationState()),
         ChangeNotifierProvider<BiblePositionState>(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:aelf_flutter/app_screens/aelf_home_page.dart';
 import 'package:aelf_flutter/data/app_sections.dart';
 import 'package:aelf_flutter/main.dart' as app;
@@ -159,13 +161,7 @@ Future<void> tapSection(WidgetTester tester, String title) async {
   await openSectionMenu(tester);
 
   final entry = find.widgetWithText(ListTile, title);
-  expect(entry, findsOneWidget, reason: 'no drawer entry named "$title"');
-
-  // The last entries can sit below the fold of a short window (seen on the
-  // macOS VM and arm64 Linux CI): a tap there lands outside the list and
-  // nothing navigates. Scroll the entry into view first.
-  await tester.ensureVisible(entry);
-  await tester.pump();
+  await _scrollToRow(tester, entry);
   await tester.tap(entry);
   await waitForTitle(tester, title);
 }
@@ -180,13 +176,7 @@ Future<void> tapSectionByName(WidgetTester tester, String name) async {
   await openSectionMenu(tester);
 
   final entry = find.byKey(ValueKey(drawerSectionKey(name)));
-  expect(entry, findsOneWidget, reason: 'no drawer entry for section "$name"');
-
-  // The last entries can sit below the fold of a short window (seen on the
-  // macOS VM and arm64 Linux CI): a tap there lands outside the list and
-  // nothing navigates. Scroll the entry into view first.
-  await tester.ensureVisible(entry);
-  await tester.pump();
+  await _scrollToRow(tester, entry);
   await tester.tap(entry);
   await waitForTitle(tester, sectionTitle(name));
 }
@@ -218,32 +208,78 @@ Future<void> waitForTitle(
       'the app bar still shows "$seen"');
 }
 
-/// The drawer labels currently listed, in order.
+/// The drawer labels listed, in order.
 ///
 /// Labels no longer tell an online office from its offline twin — both are
 /// called "Vêpres" — so use [listedSectionNames] to assert which of the two
 /// the drawer is offering.
-List<String> listedSections(WidgetTester tester) =>
-    _drawerRows(tester).map((tile) => (tile.title as Text).data!).toList();
+Future<List<String>> listedSections(WidgetTester tester) async =>
+    (await _drawerRows(tester))
+        .map((tile) => (tile.title as Text).data!)
+        .toList();
 
-/// The names of the sections currently listed in the drawer, in order
-/// (`vepres`, `offline_vespers`, …), read from the row keys.
-List<String> listedSectionNames(WidgetTester tester) => _drawerRows(tester)
-    .map((tile) => (tile.key as ValueKey<String>).value)
-    .where((key) => key.startsWith(_sectionKeyPrefix))
-    .map((key) => key.substring(_sectionKeyPrefix.length))
-    .toList();
+/// The names of the sections listed in the drawer, in order (`vepres`,
+/// `offline_vespers`, …), read from the row keys.
+Future<List<String>> listedSectionNames(WidgetTester tester) async =>
+    (await _drawerRows(tester))
+        .map((tile) => (tile.key as ValueKey<String>).value)
+        .map((key) => key.substring(_sectionKeyPrefix.length))
+        .toList();
 
 final String _sectionKeyPrefix = drawerSectionKey('');
 
-Iterable<ListTile> _drawerRows(WidgetTester tester) {
+ScrollPosition _drawerPosition(WidgetTester tester) => tester
+    .state<ScrollableState>(find
+        .descendant(
+            of: find.byType(LeftMenu), matching: find.byType(Scrollable))
+        .first)
+    .position;
+
+/// Scrolls the drawer until [row] is on screen.
+///
+/// The last rows sit below the fold of a short window (the default desktop one,
+/// for "Calendrier Liturgique"): the list does not even build them, and a tap
+/// there would land outside it.
+Future<void> _scrollToRow(WidgetTester tester, Finder row) async {
+  final position = _drawerPosition(tester);
+  position.jumpTo(0);
+  await tester.pump();
+  while (row.evaluate().isEmpty && position.pixels < position.maxScrollExtent) {
+    position.jumpTo(math.min(position.pixels + 100, position.maxScrollExtent));
+    await tester.pump();
+  }
+  expect(row, findsOneWidget, reason: 'no such drawer entry');
+  await tester.ensureVisible(row);
+  await tester.pump();
+}
+
+/// Every section row of the drawer, scrolling through it: the list only builds
+/// the rows near the screen.
+Future<List<ListTile>> _drawerRows(WidgetTester tester) async {
   final menu = find.descendant(
     of: find.byType(LeftMenu),
     matching: find.byType(ListTile),
   );
-  return menu.evaluate().map((e) => e.widget as ListTile).where((tile) =>
-      tile.key is ValueKey<String> &&
-      (tile.key as ValueKey<String>).value.startsWith(_sectionKeyPrefix));
+  final position = _drawerPosition(tester);
+  final rows = <Key, ListTile>{};
+
+  position.jumpTo(0);
+  await tester.pump();
+  while (true) {
+    for (final element in menu.evaluate()) {
+      final tile = element.widget as ListTile;
+      final key = tile.key;
+      if (key is ValueKey<String> && key.value.startsWith(_sectionKeyPrefix)) {
+        rows[key] = tile;
+      }
+    }
+    if (position.pixels >= position.maxScrollExtent) break;
+    position.jumpTo(math.min(position.pixels + 100, position.maxScrollExtent));
+    await tester.pump();
+  }
+  position.jumpTo(0);
+  await tester.pump();
+  return rows.values.toList();
 }
 
 /// The current AppBar title, i.e. the section the user is looking at.
@@ -286,7 +322,8 @@ Future<void> toggleSwitch(WidgetTester tester, String label) async {
 Future<void> goBack(WidgetTester tester) async {
   final backButton = find.byType(BackButton);
   if (backButton.evaluate().isNotEmpty) {
-    await tester.tap(backButton.first);
+    // The last one is the shown screen's, the others are of screens under it.
+    await tester.tap(backButton.last);
   } else {
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
   }
