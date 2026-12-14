@@ -14,17 +14,15 @@
 #      (tool/test_runner.dart, scripts/run_integration_tests.sh,
 #      integration_test/helpers/, .gitlab-ci.yml), and docs/testing.md did not;
 #   3. a pushed .dart file is not `dart format`ted;
-#   4. a unit/widget test fails (`dart tool/test_runner.dart`);
-#   5. a changed integration test file fails (all of them when
-#      integration_test/helpers/ changed), on AELF_INTEGRATION_DEVICE
-#      (default linux).
+#   4. a unit/widget test fails (`dart tool/test_runner.dart`).
+#
+# Integration tests are not run here: they launch the app and take too long.
 #
 # Pushes that touch no code (docs only, assets…) skip the checks.
 #
 # Overrides, for a deliberate exception only:
 #   AELF_ALLOW_NO_TEST_CHANGES=1   skip rule 1 (e.g. a pure move/rename refactor)
 #   AELF_ALLOW_NO_DOC_CHANGES=1    skip rule 2
-#   AELF_SKIP_INTEGRATION=1        skip rule 5 (CI still runs them on the MR)
 #   git push --no-verify           skip everything
 #
 # Tests run against the working tree; uncommitted changes are reported.
@@ -37,7 +35,6 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 BIG_CHANGE_LINES="${AELF_BIG_CHANGE_LINES:-100}"
-DEVICE="${AELF_INTEGRATION_DEVICE:-linux}"
 
 default_branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null ||
   echo origin/master)
@@ -135,43 +132,5 @@ echo ""
 echo "pre-push: unit and widget tests…"
 if ! dart tool/test_runner.dart; then
   echo "pre-push: push blocked: unit/widget tests failed (see above)." >&2
-  exit 1
-fi
-
-# --- rule 5: changed integration tests ----------------------------------------
-if [ "${AELF_SKIP_INTEGRATION:-}" = 1 ]; then
-  exit 0
-fi
-integration=()
-if grep -qE '^integration_test/helpers/' <<<"$files"; then
-  :                                                # every file
-else
-  while IFS= read -r f; do
-    [ -f "$f" ] && integration+=("$f")
-  done < <(grep -E '^integration_test/[^/]+_test\.dart$' <<<"$files" || true)
-  [ "${#integration[@]}" -eq 0 ] && exit 0
-fi
-
-echo ""
-echo "pre-push: integration tests on '$DEVICE'…"
-runner=(scripts/run_integration_tests.sh "$DEVICE" ${integration[@]+"${integration[@]}"})
-if [ "$DEVICE" = linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-  if command -v xvfb-run >/dev/null; then
-    runner=(xvfb-run -a --server-args="-screen 0 1280x800x24" "${runner[@]}")
-  else
-    echo "pre-push: push blocked: no display for the linux integration tests" \
-      "(install xvfb, or push with AELF_SKIP_INTEGRATION=1)." >&2
-    exit 1
-  fi
-fi
-if [ "$DEVICE" = macos ]; then
-  # Sign the macOS app ad hoc ("Sign to Run Locally"): pushing must not need
-  # the project team's Apple certificate. Flutter passes FLUTTER_XCODE_*
-  # variables to xcodebuild as build settings.
-  export FLUTTER_XCODE_CODE_SIGN_IDENTITY=- FLUTTER_XCODE_CODE_SIGN_STYLE=Manual \
-    FLUTTER_XCODE_DEVELOPMENT_TEAM=
-fi
-if ! "${runner[@]}"; then
-  echo "pre-push: push blocked: integration tests failed (see above)." >&2
   exit 1
 fi

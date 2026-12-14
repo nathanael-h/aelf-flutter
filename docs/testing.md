@@ -365,8 +365,7 @@ FLUTTER_XCODE_CODE_SIGN_IDENTITY=- FLUTTER_XCODE_CODE_SIGN_STYLE=Manual \
   scripts/run_integration_tests.sh macos integration_test/feature_flag_test.dart
 ```
 
-`scripts/ci_integration_tests.sh <files>` (CI) and the pre-push hook on
-`macos` set these for you. On Linux, `ci_integration_tests.sh` installs the GTK
+`scripts/ci_integration_tests.sh <files>` sets these for you. On Linux, `ci_integration_tests.sh` installs the GTK
 toolchain and runs the files on `linux` under Xvfb.
 
 Run one file at a time. `flutter test integration_test -d linux` starts a fresh
@@ -463,21 +462,18 @@ with `master` for a new branch) it blocks the push when:
 | docs follow tests | a `*_test.dart` was added, removed or renamed, or `tool/test_runner.dart`, `scripts/run_integration_tests.sh`, `integration_test/helpers/` or `.gitlab-ci.yml` changed, and this file did not |
 | formatting | a pushed `.dart` file is not `dart format`ted (only the files in the push) |
 | unit + widget | `dart tool/test_runner.dart` fails |
-| integration | a changed `integration_test/*_test.dart` fails (every file when `helpers/` changed), on `AELF_INTEGRATION_DEVICE` (default `linux`; uses `xvfb-run` when there is no display) |
 
 A push that touches no code (docs, assets…) skips the checks. Tests run against
 the working tree, and uncommitted changes are listed.
 
-On a Mac, push with `AELF_INTEGRATION_DEVICE=macos git push`: there is no
-Linux display there, and the hook runs the integration files on the macOS app
-instead, signed ad hoc (no Apple certificate needed). The hook and
-`scripts/run_integration_tests.sh` stick to bash 3.2
-(macOS's `/bin/bash`): no `mapfile`, and no `"${arr[@]}"` on an array that may
-be empty (`set -u` calls it unbound there; use `${arr[@]+"${arr[@]}"}`).
+The hook does not run the integration tests: they launch the app and take too
+long. It sticks to bash 3.2 (macOS's `/bin/bash`), as does
+`scripts/run_integration_tests.sh`: no `mapfile`, and no `"${arr[@]}"` on an
+array that may be empty (`set -u` calls it unbound there; use
+`${arr[@]+"${arr[@]}"}`).
 
 Overrides are for deliberate exceptions only: `AELF_ALLOW_NO_TEST_CHANGES=1`
-(e.g. a pure move or rename), `AELF_ALLOW_NO_DOC_CHANGES=1`,
-`AELF_SKIP_INTEGRATION=1` (CI still runs them on the MR), and
+(e.g. a pure move or rename), `AELF_ALLOW_NO_DOC_CHANGES=1`, and
 `git push --no-verify` for everything. Agents must not use them unless the
 user asks.
 
