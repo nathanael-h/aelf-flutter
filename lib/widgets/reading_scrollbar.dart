@@ -1,27 +1,38 @@
 import 'package:flutter/material.dart';
 
 /// Thin scrollbar in the secondary colour shown along long texts (offices,
-/// Bible chapters) so the reader can see where they are.
+/// Bible chapters): it tells the reader where they are, and its thumb can be
+/// dragged to move through the text.
 ///
-/// It is not interactive: it only follows the scroll notifications of its
-/// direct child scroll view. That also lets it go without a [controller]
-/// when the scroll view uses a [PrimaryScrollController] shared by several
-/// scroll views (e.g. the pages of a `PageView`), which an interactive
-/// scrollbar would reject.
+/// Being interactive, it needs a [controller] attached to its direct child
+/// scroll view only: see [ReadingScrollArea], which provides one.
 class ReadingScrollbar extends StatelessWidget {
-  const ReadingScrollbar({super.key, this.controller, required this.child});
+  const ReadingScrollbar(
+      {super.key,
+      required this.controller,
+      this.hidden = false,
+      required this.child});
 
-  final ScrollController? controller;
+  final ScrollController controller;
+
+  /// Hides the thumb, e.g. while a pinch preview would magnify it.
+  final bool hidden;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return RawScrollbar(
       controller: controller,
-      thumbColor: Theme.of(context).colorScheme.secondary,
-      thickness: 4,
-      radius: const Radius.circular(4),
-      interactive: false,
+      thumbColor:
+          hidden ? Colors.transparent : Theme.of(context).colorScheme.secondary,
+      thickness: 6,
+      radius: const Radius.circular(6),
+      crossAxisMargin: 2,
+      // Long texts would otherwise shrink the thumb to a sliver.
+      minThumbLength: 48,
+      // A faded out thumb cannot be grabbed: leave time to reach for it.
+      timeToFade: const Duration(milliseconds: 1500),
+      interactive: true,
       child: child,
     );
   }

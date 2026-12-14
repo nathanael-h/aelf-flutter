@@ -3,7 +3,7 @@ import 'package:aelf_flutter/utils/share_helper.dart';
 import 'package:aelf_flutter/widgets/book_screen_build_page.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
 import 'package:aelf_flutter/widgets/reading_margin.dart';
-import 'package:aelf_flutter/widgets/reading_scrollbar.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/widgets/fr-fr_aelf.json.dart';
 import 'package:flutter/material.dart';
 import 'package:aelf_flutter/utils/bibleDbHelper.dart';
@@ -237,10 +237,13 @@ class ExtractArgumentsScreenState extends State<ExtractArgumentsScreen> {
                     child: Expanded(
                         // Spans the whole page width, so the scrollbar sits
                         // on the screen edge, outside the text margin.
-                        child: ReadingScrollbar(
+                        child: ReadingScrollArea(
                             child: SingleChildScrollView(
                       // I created a new class which return the html widget, so that only this widget is rebuilt once the contact is loaded form the stored file.
-                      child: Padding(
+                      child: // Scrolling then only moves the text, without painting it
+// again.
+                          RepaintBoundary(
+                              child: Padding(
                         padding:
                             EdgeInsets.fromLTRB(sideMargin, 14, sideMargin, 0),
                         child: BibleHtmlView(
@@ -249,7 +252,7 @@ class ExtractArgumentsScreenState extends State<ExtractArgumentsScreen> {
                           keywords: widget.keywords,
                           reference: widget.reference,
                         ),
-                      ),
+                      )),
                     ))),
                   ),
                 ],

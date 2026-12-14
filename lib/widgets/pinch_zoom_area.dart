@@ -1,10 +1,9 @@
 import 'dart:developer' as dev;
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
-import 'package:aelf_flutter/widgets/reading_scrollbar.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
+import 'package:aelf_flutter/widgets/scroll_anchor.dart';
 
 /// Maps two-finger pinches on its content to [CurrentZoom] updates.
 ///
@@ -30,13 +29,13 @@ import 'package:aelf_flutter/widgets/reading_scrollbar.dart';
 /// is accounted for. Two modes are available:
 /// - The default constructor is for content that builds its own vertical
 ///   scroll views (e.g. a `TabBarView` of independent tabs, or a `PageView`
-///   of Bible chapters). The anchored controller is handed to them through
-///   a [PrimaryScrollController], which vertical scroll views without an
-///   explicit controller pick up on mobile platforms; the one under the
-///   fingers is corrected.
-/// - [PinchZoomSelectionArea.scrollAnchored] hands the controller to
-///   [builder] instead, and also wraps the content in a [ReadingScrollbar]
-///   so the reader can see where they are in the text.
+///   of Bible chapters). Those wrapped in a [ReadingScrollArea] get their own
+///   anchored controller and a scrollbar. The others are handed a shared
+///   anchored controller through a [PrimaryScrollController], which vertical
+///   scroll views without an explicit controller pick up on mobile platforms.
+///   Either way, the one under the fingers is corrected.
+/// - [PinchZoomSelectionArea.scrollAnchored] is for a single scroll view: it
+///   wraps it in a [ReadingScrollArea] and hands its controller to [builder].
 ///
 /// [selectable] wraps the content in a [SelectionArea]; turn it off when the
 /// content already provides its own.
@@ -81,17 +80,24 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
   /// Visual scale applied to the content while pinching (1 otherwise).
   final ValueNotifier<double> _previewScale = ValueNotifier(1.0);
 
+  /// True while [_previewScale] magnifies the content, for the scrollbars.
+  final ValueNotifier<bool> _magnified = ValueNotifier(false);
+
   /// True from the moment a second finger lands until every finger is
   /// lifted, so that a finger left on screen after a pinch does not start
   /// scrolling.
   bool _scrollLocked = false;
-  final _AnchoredScrollController _scrollController =
-      _AnchoredScrollController();
+  final ScrollAnchor _anchor = ScrollAnchor();
+
+  /// For the scroll views without a [ReadingScrollArea] of their own, in the
+  /// default mode only.
+  ScrollController? _sharedController;
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _sharedController?.dispose();
     _previewScale.dispose();
+    _magnified.dispose();
     super.dispose();
   }
 
@@ -135,7 +141,7 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
     // fingers before the preview transform kicks in.
     final listenerBox = context.findRenderObject() as RenderBox?;
     if (listenerBox != null) {
-      _scrollController.captureAnchor(listenerBox.localToGlobal(_focalPoint));
+      _anchor.captureAnchor(listenerBox.localToGlobal(_focalPoint));
     }
     setState(() => _scrollLocked = true);
     dev.log('PinchZoom: start, zoom: $_zoomBeforePinch');
@@ -145,6 +151,7 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
     final zoomBefore = _zoomBeforePinch!;
     _previewScale.value = (_span / _initialSpan!).clamp(
         CurrentZoom.minZoom / zoomBefore, CurrentZoom.maxZoom / zoomBefore);
+    _magnified.value = true;
   }
 
   void _endPinch() {
@@ -153,13 +160,14 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
     _initialSpan = null;
     _zoomBeforePinch = null;
     _previewScale.value = 1.0;
+    _magnified.value = false;
     if ((scale - 1).abs() < _minScaleChange) return;
 
     final newZoom = ((zoomBefore * scale / _zoomStep).round() * _zoomStep)
         .clamp(CurrentZoom.minZoom, CurrentZoom.maxZoom);
     dev.log('PinchZoom: end, zoom: $zoomBefore -> $newZoom');
     if (newZoom == zoomBefore) return;
-    _scrollController.anchorOnNextLayout(newZoom / zoomBefore);
+    _anchor.anchorOnNextLayout(newZoom / zoomBefore);
     context.read<CurrentZoom>().updateZoom(newZoom);
   }
 
@@ -184,13 +192,10 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
   Widget build(BuildContext context) {
     final Widget content = widget.child != null
         ? PrimaryScrollController(
-            controller: _scrollController,
+            controller: _sharedController ??= _anchor.createController(),
             child: _preview(widget.child!),
           )
-        : ReadingScrollbar(
-            controller: _scrollController,
-            child: _preview(widget.builder!(context, _scrollController)),
-          );
+        : _preview(ReadingScrollArea(child: _anchoredScrollView()));
     final behavior = ScrollConfiguration.of(context);
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -205,291 +210,25 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
         behavior: _scrollLocked
             ? behavior.copyWith(physics: const NeverScrollableScrollPhysics())
             : behavior,
-        child: widget.selectable ? SelectionArea(child: content) : content,
+        child: ScrollAnchorScope(
+          anchor: _anchor,
+          magnified: _magnified,
+          child: widget.selectable ? SelectionArea(child: content) : content,
+        ),
       ),
     );
   }
-}
 
-/// What lay under the fingers when a pinch started, in the viewport's
-/// coordinates: the deepest render box at [focalY] (if any) and where the
-/// focal point sat inside it. For a paragraph that is the character under
-/// the fingers ([textPosition]) plus the gap between its caret and the focal
-/// point; for any other box (e.g. a psalm tone score, whose size does not
-/// follow the zoom) it is the plain offset from the box top ([dy]).
-typedef _ContentAnchor = ({
-  ScrollContext scrollable,
-  RenderBox viewport,
-  double focalY,
-  RenderBox? box,
-  TextPosition? textPosition,
-  double dy,
-});
-
-/// A [ScrollController] that can restore the content under a focal point
-/// during the next layout, i.e. in the very frame where the content changes
-/// size, instead of one frame later with a post-frame `jumpTo`.
-///
-/// Measuring the anchor box during layout must not read [RenderBox.size] of
-/// a box that is not being laid out (it asserts in debug mode), hence the
-/// caret offset for paragraphs and the unchanged offset for other boxes.
-class _AnchoredScrollController extends ScrollController {
-  _ContentAnchor? _captured;
-  ({_ContentAnchor anchor, double ratio})? _pending;
-
-  /// Records the content currently under [globalFocal]; call it while the
-  /// layout is still the one the anchor must be restored from.
-  ///
-  /// Several scroll views may be attached (e.g. the tabs a `TabBarView`
-  /// keeps alive next to the visible one): the one whose viewport contains
-  /// the focal point is anchored.
-  void captureAnchor(Offset globalFocal) {
-    _captured = null;
-    ScrollContext? scrollable;
-    RenderBox? viewport;
-    for (final position in positions) {
-      final candidate = _viewportOf(position);
-      if (candidate != null && _contains(candidate, globalFocal)) {
-        scrollable = position.context;
-        viewport = candidate;
-        break;
-      }
-    }
-    if (scrollable == null || viewport == null) return;
-    final focalY = viewport.globalToLocal(globalFocal).dy;
-    final box = _deepestBoxAt(viewport, focalY);
-    TextPosition? textPosition;
-    double dy = 0;
-    if (box != null) {
-      final local = box.globalToLocal(globalFocal);
-      dy = local.dy;
-      if (box is RenderParagraph) {
-        textPosition = box.getPositionForOffset(local);
-        dy -= box.getOffsetForCaret(textPosition, Rect.zero).dy;
-      }
-    }
-    _captured = (
-      scrollable: scrollable,
-      viewport: viewport,
-      focalY: focalY,
-      box: box,
-      textPosition: textPosition,
-      dy: dy,
-    );
-  }
-
-  /// Puts the captured content back under the focal point once the content
-  /// has been laid out again at a zoom [ratio] times the previous one.
-  void anchorOnNextLayout(double ratio) {
-    final anchor = _captured;
-    _captured = null;
-    if (anchor == null) return;
-    _pending = (anchor: anchor, ratio: ratio);
-    // Drop the anchor if no layout consumed it (e.g. nothing was attached),
-    // so it cannot fire on an unrelated later layout.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pending = null);
-  }
-
-  /// The scroll offset that puts the anchored content back under the focal
-  /// point, given the layout [position] just computed; null when [position]
-  /// is not the anchored scroll view.
-  double? _takeTarget(ScrollPosition position) {
-    final pending = _pending;
-    if (pending == null) return null;
-    final (:anchor, :ratio) = pending;
-    // The position itself may have been replaced (e.g. when the scroll
-    // lock swaps physics), but its Scrollable stays the same.
-    if (!identical(position.context, anchor.scrollable)) return null;
-    _pending = null;
-    final pixels = position.pixels;
-    final box = anchor.box;
-    if (box != null &&
-        box.hasSize &&
-        anchor.viewport.attached &&
-        _isDescendant(box, anchor.viewport)) {
-      var inBox = anchor.dy;
-      final textPosition = anchor.textPosition;
-      if (box is RenderParagraph && textPosition != null) {
-        inBox += box.getOffsetForCaret(textPosition, Rect.zero).dy;
-      }
-      // Measured in content coordinates, not from paint offsets: the zoomed
-      // content is laid out at the old offset, where the anchor is often
-      // off screen, and viewports only paint-position their visible slivers
-      // (the ones past the bottom edge are all stacked against it).
-      return _contentTopOf(box, anchor.viewport) + inBox - anchor.focalY;
-    }
-    // Fallback when the box is gone: assume everything above the focal
-    // point scaled uniformly.
-    return (pixels + anchor.focalY) * ratio - anchor.focalY;
-  }
-
-  @override
-  ScrollPosition createScrollPosition(ScrollPhysics physics,
-      ScrollContext context, ScrollPosition? oldPosition) {
-    return _AnchoredScrollPosition(
-      controller: this,
-      physics: physics,
-      context: context,
-      initialPixels: initialScrollOffset,
-      keepScrollOffset: keepScrollOffset,
-      oldPosition: oldPosition,
-      debugLabel: debugLabel,
-    );
-  }
-}
-
-/// First viewport below the Scrollable's own render object.
-RenderBox? _viewportOf(ScrollPosition position) {
-  final root = position.context.notificationContext?.findRenderObject();
-  if (root == null) return null;
-  final queue = <RenderObject>[root];
-  while (queue.isNotEmpty) {
-    final node = queue.removeAt(0);
-    if (node is RenderAbstractViewport && node is RenderBox) {
-      return node as RenderBox;
-    }
-    node.visitChildren(queue.add);
-  }
-  return null;
-}
-
-bool _contains(RenderBox box, Offset globalPoint) =>
-    box.attached &&
-    box.hasSize &&
-    (Offset.zero & box.size).contains(box.globalToLocal(globalPoint));
-
-/// Top of [box] in [viewport]'s coordinates, like [RenderObject.getTransformTo]
-/// but treating [RenderTransform]s as identity: their transform is computed
-/// from sizes, which cannot be read during layout, and the ones found in
-/// scroll content (e.g. Android's stretching overscroll indicator) are
-/// identity while scrolling is locked for the pinch.
-double _topIn(RenderBox box, RenderBox viewport) {
-  final chain = <RenderObject>[];
-  for (RenderObject node = box;
-      !identical(node, viewport);
-      node = node.parent!) {
-    chain.add(node);
-  }
-  final transform = Matrix4.identity();
-  RenderObject parent = viewport;
-  for (final child in chain.reversed) {
-    if (parent is! RenderTransform) {
-      parent.applyPaintTransform(child, transform);
-    }
-    parent = child;
-  }
-  return MatrixUtils.transformPoint(transform, Offset.zero).dy;
-}
-
-/// Top of [box] in the scrollable content of [viewport] (0 at the start of
-/// the content, whatever the scroll offset), from the slivers' scroll
-/// offsets rather than their paint offsets, so it holds for boxes outside
-/// the visible area too. Only the vertical main axis counts: nested
-/// horizontal scroll views (e.g. a page of psalm tones) add nothing, and
-/// [RenderTransform]s are treated as identity (see [_topIn]). Reads no
-/// [RenderBox.size], so it can run during layout.
-double _contentTopOf(RenderBox box, RenderBox viewport) {
-  var top = 0.0;
-  RenderObject child = box;
-  while (!identical(child, viewport)) {
-    final parent = child.parent!;
-    if (parent is RenderSliver) {
-      if (parent.constraints.axis == Axis.vertical) {
-        top += parent.childScrollOffset(child) ?? 0;
-      }
-    } else if (parent is RenderViewportBase) {
-      if (parent.axis == Axis.vertical) {
-        // The scroll extents of the slivers before it (the content starts
-        // at the first sliver: no center sliver in these scroll views).
-        for (var before = parent.childBefore(child as RenderSliver);
-            before != null;
-            before = parent.childBefore(before)) {
-          top += before.geometry!.scrollExtent;
-        }
-        // A nested vertical list scrolls its own content.
-        if (!identical(parent, viewport)) top -= parent.offset.pixels;
-      }
-    } else if (parent is! RenderTransform &&
-        child.parentData is BoxParentData) {
-      top += (child.parentData! as BoxParentData).offset.dy;
-    }
-    child = parent;
-  }
-  return top;
-}
-
-bool _isDescendant(RenderObject node, RenderObject ancestor) {
-  for (RenderObject? n = node; n != null; n = n.parent) {
-    if (identical(n, ancestor)) return true;
-  }
-  return false;
-}
-
-/// Boxes the anchor search does not look into: paragraphs are anchored on
-/// a character instead, and boxes that scale or move their child compute
-/// that transform from sizes, which cannot be read during layout
-/// ([RenderTransform] is handled by [_topIn]).
-bool _isAnchorLeaf(RenderBox box) =>
-    box is RenderParagraph ||
-    box is RenderFittedBox ||
-    box is RenderRotatedBox ||
-    box is RenderFractionalTranslation;
-
-/// Deepest render box below [viewport] spanning [y] (viewport coordinates),
-/// taking the first matching child at each level. Pinned/floating headers
-/// are skipped: they do not move with the content.
-RenderBox? _deepestBoxAt(RenderBox viewport, double y) {
-  RenderBox? found;
-  void descend(RenderObject node) {
-    RenderObject? match;
-    node.visitChildren((child) {
-      if (match != null || child is RenderSliverPersistentHeader) return;
-      if (child is RenderBox) {
-        if (!child.hasSize || child.size.height <= 0) return;
-        final top = _topIn(child, viewport);
-        if (y >= top && y < top + child.size.height) match = child;
-      } else if (child is RenderSliver) {
-        // Slivers are only containers here; look for a box inside.
-        final before = found;
-        descend(child);
-        if (!identical(found, before)) match = child;
-      }
+  /// The scroll view of [PinchZoomSelectionArea.scrollAnchored].
+  Widget _anchoredScrollView() {
+    return Builder(builder: (context) {
+      final controller = PrimaryScrollController.of(context);
+      // It takes the controller explicitly: the vertical lists nested in it
+      // must not attach to it as well.
+      return PrimaryScrollController.none(
+        child:
+            Builder(builder: (context) => widget.builder!(context, controller)),
+      );
     });
-    if (match is RenderBox) {
-      final box = match as RenderBox;
-      found = box;
-      if (!_isAnchorLeaf(box)) descend(box);
-    }
-  }
-
-  descend(viewport);
-  return found;
-}
-
-class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
-  final _AnchoredScrollController controller;
-
-  _AnchoredScrollPosition({
-    required this.controller,
-    required super.physics,
-    required super.context,
-    super.initialPixels,
-    super.keepScrollOffset,
-    super.oldPosition,
-    super.debugLabel,
-  });
-
-  @override
-  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    final target = hasPixels ? controller._takeTarget(this) : null;
-    if (target == null) {
-      return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
-    }
-    // The upper bound is left to the physics: lazy slivers only estimate it
-    // here.
-    correctPixels(math.max(minScrollExtent, target));
-    super.applyContentDimensions(minScrollExtent, maxScrollExtent);
-    // Ask the viewport for another layout pass at the corrected offset.
-    return false;
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
+import 'package:aelf_flutter/widgets/reading_sliver.dart';
+import 'package:aelf_flutter/widgets/reading_list_view.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/base_office_view_state.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/canticle_language_button.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_header_display.dart';
@@ -13,6 +15,7 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/psalms_displ
 import 'package:flutter_sticky_header/flutter_sticky_header.dart';
 import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/widgets/liturgy_part_title.dart';
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 
@@ -207,7 +210,9 @@ class VespersOfficeDisplay extends StatelessWidget {
                 LiturgyTabBar(tabs: _buildTabs(context)),
                 Expanded(
                   child: PinchZoomSelectionArea(
-                    child: TabBarView(children: _buildTabViews(context)),
+                    child: TabBarView(
+                        children:
+                            ReadingScrollArea.each(_buildTabViews(context))),
                   ),
                 ),
               ],
@@ -256,7 +261,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                 EdgeInsets.symmetric(horizontal: officeSideMargin(context)),
             sliver: SliverMainAxisGroup(slivers: [
               if (_hasOfficeTab(context)) ...[
-                SliverToBoxAdapter(
+                ReadingSliver(
                   child: _OfficeTab(
                     celebrationKey: celebrationKey,
                     vespersDefinition: vespersDefinition,
@@ -272,7 +277,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                   ),
                 ),
               ],
-              SliverToBoxAdapter(
+              ReadingSliver(
                 child: _IntroductionTab(
                   belowTitle: _localSolemnityButton(context),
                   vespersDefinition: vespersDefinition,
@@ -282,7 +287,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                   shrinkWrap: true,
                 ),
               ),
-              SliverToBoxAdapter(
+              ReadingSliver(
                 child: HymnsTabWidget(
                   hymns: vespersData.hymn ?? [],
                   selectedIndex: selectedHymnIndex,
@@ -291,7 +296,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                   shrinkWrap: true,
                 ),
               ),
-              SliverToBoxAdapter(
+              ReadingSliver(
                 child: LiturgyPartTitle(
                   liturgyLabels['psalmody'] ?? 'Psalmodie',
                   left: LiturgyRowLeft.indent,
@@ -302,10 +307,9 @@ class VespersOfficeDisplay extends StatelessWidget {
                     .where((p) => p.psalm != null)
                     .indexed) ...[
                   if (index > 0)
-                    SliverToBoxAdapter(
-                        child: SizedBox(height: 18.0 * zoom / 100)),
+                    ReadingSliver(child: SizedBox(height: 18.0 * zoom / 100)),
                   if (psalmEntry.svgData == null || psalmEntry.svgData!.isEmpty)
-                    SliverToBoxAdapter(
+                    ReadingSliver(
                       child: PsalmTabWidget(
                         psalm: psalmEntry.psalmData,
                         antiphon1: (psalmEntry.antiphon?.isNotEmpty ?? false)
@@ -318,7 +322,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                       ),
                     )
                   else ...[
-                    SliverToBoxAdapter(
+                    ReadingSliver(
                       child: PsalmDisplayHeader(
                         psalm: psalmEntry.psalmData,
                         antiphon1: (psalmEntry.antiphon?.isNotEmpty ?? false)
@@ -335,7 +339,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                         color: Theme.of(context).scaffoldBackgroundColor,
                         child: PsalmToneWidget(svgData: psalmEntry.svgData!),
                       ),
-                      sliver: SliverToBoxAdapter(
+                      sliver: ReadingSliver(
                         child: PsalmDisplayBody(
                           psalm: psalmEntry.psalmData,
                           antiphon1: (psalmEntry.antiphon?.isNotEmpty ?? false)
@@ -349,17 +353,17 @@ class VespersOfficeDisplay extends StatelessWidget {
                     ),
                   ],
                 ],
-              SliverToBoxAdapter(
+              ReadingSliver(
                   child:
                       _ReadingTab(vespersData: vespersData, shrinkWrap: true)),
               if (vespersData.canticleSvgData == null ||
                   vespersData.canticleSvgData!.isEmpty ||
                   vespersData.evangelicCanticle == null)
-                SliverToBoxAdapter(
+                ReadingSliver(
                     child: _CanticleTab(
                         vespersData: vespersData, shrinkWrap: true))
               else ...[
-                SliverToBoxAdapter(
+                ReadingSliver(
                   child: CanticleHeader(
                     psalm: vespersData.evangelicCanticle!,
                     antiphons: vespersData.evangelicAntiphon ?? {},
@@ -371,7 +375,7 @@ class VespersOfficeDisplay extends StatelessWidget {
                     child:
                         PsalmToneWidget(svgData: vespersData.canticleSvgData!),
                   ),
-                  sliver: SliverToBoxAdapter(
+                  sliver: ReadingSliver(
                     child: CanticleBody(
                       psalm: vespersData.evangelicCanticle!,
                       antiphons: vespersData.evangelicAntiphon ?? {},
@@ -379,13 +383,13 @@ class VespersOfficeDisplay extends StatelessWidget {
                   ),
                 ),
               ],
-              SliverToBoxAdapter(
+              ReadingSliver(
                   child: _IntercessionTab(
                       vespersData: vespersData, shrinkWrap: true)),
-              SliverToBoxAdapter(
+              ReadingSliver(
                   child:
                       _OrationTab(vespersData: vespersData, shrinkWrap: true)),
-              const SliverToBoxAdapter(child: OfficeFooterWidget()),
+              const ReadingSliver(child: OfficeFooterWidget()),
             ]),
           ),
         ],
@@ -532,7 +536,7 @@ class _OfficeTab extends StatelessWidget {
     // A selector, nothing to copy: unlike the offices' texts, the whole
     // tab stays out of the reading view's text selection
     return SelectionContainer.disabled(
-      child: ListView(
+      child: ReadingListView(
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -611,7 +615,7 @@ class _IntroductionTab extends StatelessWidget {
     final additionalInfo = officeAdditionalInfo(
         vespersDefinition.liturgicalTime, calendar, vespersDefinition.date);
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -644,7 +648,7 @@ class _ReadingTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -690,7 +694,7 @@ class _CanticleTab extends StatelessWidget {
     if (hasSvg && !shrinkWrap) {
       return CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
+          ReadingSliver(
             child: CanticleHeader(
               psalm: canticle,
               antiphons: vespersData.evangelicAntiphon ?? {},
@@ -701,7 +705,7 @@ class _CanticleTab extends StatelessWidget {
               color: Theme.of(context).scaffoldBackgroundColor,
               child: PsalmToneWidget(svgData: svgData),
             ),
-            sliver: SliverToBoxAdapter(
+            sliver: ReadingSliver(
               child: Padding(
                 padding: EdgeInsets.only(bottom: 16.0 * zoom / 100),
                 child: CanticleBody(
@@ -711,12 +715,12 @@ class _CanticleTab extends StatelessWidget {
               ),
             ),
           ),
-          SliverToBoxAdapter(child: SizedBox(height: 24.0 * zoom / 100)),
+          ReadingSliver(child: SizedBox(height: 24.0 * zoom / 100)),
         ],
       );
     }
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -748,7 +752,7 @@ class _IntercessionTab extends StatelessWidget {
     final isOurFatherGreek =
         liturgyState.canticleLanguage == CanticleLanguage.greek &&
             liturgyState.ourFatherGreek != null;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -789,7 +793,7 @@ class _OrationTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,

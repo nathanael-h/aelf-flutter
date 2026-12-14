@@ -3,6 +3,7 @@ import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/assets/libraries/biblical_book_labels.dart';
 import 'package:provider/provider.dart';
+import 'package:aelf_flutter/widgets/reading_list_view.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/base_office_view_state.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_header_display.dart';
@@ -13,6 +14,7 @@ import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/offline_litu
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
@@ -187,7 +189,7 @@ class ReadingsOfficeDisplay extends StatelessWidget {
                 Expanded(
                   child: PinchZoomSelectionArea(
                     child: TabBarView(
-                      children: _buildTabViews(context),
+                      children: ReadingScrollArea.each(_buildTabViews(context)),
                     ),
                   ),
                 ),
@@ -237,7 +239,10 @@ class ReadingsOfficeDisplay extends StatelessWidget {
         // Inside the scroll view, so the scrollbar stays on the screen edge
         // and the margins still scroll.
         padding: EdgeInsets.symmetric(horizontal: officeSideMargin(context)),
-        child: Column(
+        child: // Scrolling then only moves the text, without painting it
+// again.
+            RepaintBoundary(
+                child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (hasOfficeTab) ...[
@@ -304,7 +309,7 @@ class ReadingsOfficeDisplay extends StatelessWidget {
             _OrationTab(readingsData: readingsData, shrinkWrap: true),
             const OfficeFooterWidget(),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -461,7 +466,7 @@ class _OfficeTab extends StatelessWidget {
     // A selector, nothing to copy: unlike the offices' texts, the whole
     // tab stays out of the reading view's text selection
     return SelectionContainer.disabled(
-      child: ListView(
+      child: ReadingListView(
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -536,7 +541,7 @@ class _IntroductionTab extends StatelessWidget {
     final additionalInfo =
         officeAdditionalInfo(readingsDefinition.liturgicalTime, calendar, date);
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -600,7 +605,7 @@ class _BiblicalReadingTabState extends State<_BiblicalReadingTab>
         ? null
         : biblicalReadings[_selected.clamp(0, biblicalReadings.length - 1)];
     final hasChoices = biblicalReadings != null && biblicalReadings.length > 1;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -713,7 +718,7 @@ class _PatristicReadingTabState extends State<_PatristicReadingTab>
         : patristicReadings[_selected.clamp(0, patristicReadings.length - 1)];
     final hasChoices =
         patristicReadings != null && patristicReadings.length > 1;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -786,7 +791,7 @@ class _TeDeumTab extends StatelessWidget {
     final teDeum = readingsData.teDeum;
     final teDeumLatin = context.watch<LiturgyState>().teDeumLatin;
     final displayTeDeum = teDeumLatin ? (teDeum?.latin ?? teDeum) : teDeum;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -821,7 +826,7 @@ class _OrationTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
