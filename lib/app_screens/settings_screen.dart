@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/app_screens/office_hours_screen.dart';
 import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
@@ -147,6 +148,10 @@ class SettingsMenuState extends State<SettingsMenu> {
                 _buildLecturesSection(context),
               ],
             ],
+            if (isOfflineEnabled) ...[
+              _buildSectionHeader(context, 'Offices'),
+              _buildOfficeHoursSection(context),
+            ],
             _buildSectionHeader(context, 'Localisation'),
             _buildLocalisationSection(
                 context, isOfflineEnabled, advancedModeEnabled),
@@ -246,6 +251,23 @@ class SettingsMenuState extends State<SettingsMenu> {
               context.read<ThemeNotifier>().toggleClassicDisplay(),
         ),
       ],
+    );
+  }
+
+  Widget _buildOfficeHoursSection(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 16, right: 20),
+      leading: _rowIcon(Icons.schedule),
+      minLeadingWidth: _rowLeadingWidth,
+      horizontalTitleGap: _rowTitleGap,
+      title: const Text('Heures des offices'),
+      subtitle: const Text(
+        'Choisir l’heure à laquelle chaque office est proposé',
+        style: TextStyle(fontSize: 14),
+      ),
+      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (context) => const OfficeHoursScreen())),
     );
   }
 

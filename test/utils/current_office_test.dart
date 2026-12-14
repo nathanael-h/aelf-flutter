@@ -1,5 +1,6 @@
 import 'package:aelf_flutter/data/app_sections.dart';
 import 'package:aelf_flutter/utils/current_office.dart';
+import 'package:aelf_flutter/utils/office_schedule.dart';
 import 'package:aelf_flutter/widgets/left_menu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -112,8 +113,8 @@ void main() {
     });
   });
 
-  group('minutes and seconds do not matter', () {
-    test('only the hour is used', () {
+  group('seconds do not matter', () {
+    test('the office changes on the minute set', () {
       expect(onlineOfficeAt(DateTime(2025, 6, 10, 6, 59, 59)), 'lectures');
       expect(onlineOfficeAt(DateTime(2025, 6, 10, 7, 0, 0)), 'laudes');
       expect(onlineOfficeAt(DateTime(2025, 6, 10, 8, 59, 59)), 'laudes');
@@ -190,18 +191,53 @@ void main() {
     });
   });
 
+  group('the change of day while the app is open', () {
+    final readingsAt5 =
+        OfficeSchedule.standard.withStart(OfficeSlot.readings, 5 * 60)!;
+    DateTime time(int hour, [int minute = 0, int day = 10]) =>
+        DateTime(2025, 6, day, hour, minute);
+
+    test('happens when the Readings start', () {
+      expect(officeDayChange(time(2, 59), time(3)),
+          (from: DateTime(2025, 6, 9), to: DateTime(2025, 6, 10)));
+      expect(officeDayChange(time(4, 59), time(5), schedule: readingsAt5),
+          (from: DateTime(2025, 6, 9), to: DateTime(2025, 6, 10)));
+    });
+
+    test('not at midnight, nor during the day', () {
+      expect(officeDayChange(time(23, 59, 9), time(0)), isNull);
+      expect(officeDayChange(time(3), time(23)), isNull);
+    });
+
+    test('not because the reader moved the start of the Readings', () {
+      // At 4h, the Readings put back from 3h to 5h, or the other way round.
+      expect(
+          officeDayChange(time(4), time(4, 1), schedule: readingsAt5), isNull);
+      expect(officeDayChange(time(4), time(4, 1)), isNull);
+    });
+  });
+
   group('reopening on the current office', () {
     final leftAt = DateTime(2025, 6, 10, 8, 15);
     bool reopens(Duration away, {String section = 'offline_morning'}) =>
-        shouldReopenOnCurrentOffice(leftAt, leftAt.add(away), section: section);
+        shouldReopenOnCurrentOffice(leftAt, leftAt.add(away),
+            section: section, offlineEnabled: true);
 
-    test('not before 2 hours away', () {
-      expect(reopens(const Duration(minutes: 119)), isFalse);
+    test('not before 1 hour away', () {
+      expect(reopens(const Duration(minutes: 59)), isFalse);
     });
 
-    test('from 2 hours away on', () {
-      expect(reopens(const Duration(hours: 2)), isTrue);
+    test('from 1 hour away on', () {
+      expect(reopens(const Duration(hours: 1)), isTrue);
       expect(reopens(const Duration(days: 3)), isTrue);
+    });
+
+    test('the online liturgy still waits for 2 hours', () {
+      bool reopensOnline(Duration away) =>
+          shouldReopenOnCurrentOffice(leftAt, leftAt.add(away),
+              section: 'laudes', offlineEnabled: false);
+      expect(reopensOnline(const Duration(minutes: 119)), isFalse);
+      expect(reopensOnline(const Duration(hours: 2)), isTrue);
     });
 
     test('never from the Bible or Mass, online or offline', () {
@@ -224,6 +260,42 @@ void main() {
     test('the kept sections all exist', () {
       final known = appSections.map((s) => s.name).toSet();
       expect(known, containsAll(kSectionsKeptOnReturn));
+    });
+  });
+
+  group('times set by the reader', () {
+    final schedule = OfficeSchedule.standard
+        .withStart(OfficeSlot.readings, 5 * 60)!
+        .withStart(OfficeSlot.morning, 6 * 60 + 30)!
+        .withStart(OfficeSlot.sundayMass, 10 * 60 + 15)!;
+    String office(DateTime now) =>
+        currentOfficeSection(now, offlineEnabled: true, schedule: schedule);
+
+    test('move the offices to the minute', () {
+      expect(office(DateTime(2025, 6, 10, 6, 29)), 'offline_readings');
+      expect(office(DateTime(2025, 6, 10, 6, 30)), 'offline_morning');
+    });
+
+    test('move Sunday Mass, which still lasts until Sext', () {
+      expect(office(DateTime(2025, 6, 8, 10, 14)), 'offline_tierce');
+      expect(office(DateTime(2025, 6, 8, 10, 15)), 'offline_mass');
+      expect(office(DateTime(2025, 6, 8, 11, 59)), 'offline_mass');
+      expect(office(DateTime(2025, 6, 8, 12, 0)), 'offline_sexte');
+    });
+
+    test('move the change of day along with the Readings', () {
+      expect(office(DateTime(2025, 6, 10, 4, 59)), 'offline_complines');
+      expect(officeDateAt(DateTime(2025, 6, 10, 4, 59), schedule: schedule),
+          DateTime(2025, 6, 9));
+      expect(officeDateAt(DateTime(2025, 6, 10, 5), schedule: schedule),
+          DateTime(2025, 6, 10));
+    });
+
+    test('are ignored by the online liturgy', () {
+      expect(
+          currentOfficeSection(DateTime(2025, 6, 10, 4),
+              offlineEnabled: false, schedule: schedule),
+          'lectures');
     });
   });
 

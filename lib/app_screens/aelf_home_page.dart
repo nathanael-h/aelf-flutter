@@ -7,12 +7,14 @@ import 'package:aelf_flutter/app_screens/settings_screen.dart';
 import 'package:aelf_flutter/data/app_sections.dart';
 import 'package:aelf_flutter/data/popup_menu_choices.dart';
 import 'package:aelf_flutter/utils/current_office.dart';
+import 'package:aelf_flutter/utils/office_schedule.dart';
 import 'package:aelf_flutter/utils/datepicker.dart';
 import 'package:aelf_flutter/models/popup_menu_choice.dart';
 import 'package:aelf_flutter/utils/settings.dart';
 import 'package:aelf_flutter/utils/geolocalisation_service.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
+import 'package:aelf_flutter/states/officeScheduleState.dart';
 import 'package:aelf_flutter/states/pageState.dart';
 import 'package:aelf_flutter/states/pdfExportState.dart';
 import 'package:aelf_flutter/utils/share_helper.dart';
@@ -44,9 +46,9 @@ class AelfHomePageState extends State<AelfHomePage>
 
   String? selectedDateMenu; // Label shown in the AppBar
   String? selectedDateRaw; // ISO string for API calls (YYYY-MM-DD)
-  /// Date of the office matching the clock at the last check, to follow
-  /// the change of liturgical day while the app stays open.
-  late DateTime _lastOfficeDate;
+  /// When the change of liturgical day was last checked, to follow it while
+  /// the app stays open.
+  DateTime _lastDayCheck = DateTime.now();
 
   /// When the app last went to the background, to reopen on the current
   /// office if it stayed there long enough.
@@ -69,15 +71,14 @@ class AelfHomePageState extends State<AelfHomePage>
     _startNetworkLogic();
 
     // Initial date setup
-    _lastOfficeDate = officeDateAt(DateTime.now());
     selectedDateRaw = _datePickerHelper.getRawDateString();
     selectedDateMenu = _datePickerHelper.formatToPrettyString(longView: false);
 
     // Determine which office to show based on current time
     _computeCurrentOffice();
 
-    // Follows the change of liturgical day (at 3h, see officeDateAt) if the
-    // app stays open across it.
+    // Follows the change of liturgical day (at the start of the Readings, see
+    // officeDateAt) if the app stays open across it.
     _timer = Timer.periodic(
         const Duration(minutes: 1), (Timer t) => _followOfficeDate());
 
@@ -107,7 +108,9 @@ class AelfHomePageState extends State<AelfHomePage>
           appSections[context.read<PageState>().activeAppSection].name;
       if (leftAt != null &&
           shouldReopenOnCurrentOffice(leftAt, DateTime.now(),
-              section: section)) {
+              section: section,
+              offlineEnabled:
+                  context.read<FeatureFlagsState>().offlineLiturgyEnabled)) {
         _computeCurrentOffice();
       }
     }
@@ -122,16 +125,25 @@ class AelfHomePageState extends State<AelfHomePage>
   /// Moves to the new liturgical day when it starts while the app is open,
   /// unless the reader had picked another date: someone praying Compline at
   /// 23h50 stays on it past midnight, and the next morning's offices come at
-  /// 3h (see [officeDateAt]).
+  /// the start of the Readings (see [officeDateAt]).
   void _followOfficeDate() {
-    final officeDate = officeDateAt(DateTime.now());
-    if (officeDate == _lastOfficeDate) return;
+    final now = DateTime.now();
+    final change =
+        officeDayChange(_lastDayCheck, now, schedule: _officeSchedule);
+    _lastDayCheck = now;
+    if (change == null) return;
     final liturgyState = context.read<LiturgyState>();
-    if (liturgyState.date == _rawDate(_lastOfficeDate)) {
-      liturgyState.updateDate(_rawDate(officeDate));
+    if (liturgyState.date == _rawDate(change.from)) {
+      liturgyState.updateDate(_rawDate(change.to));
     }
-    _lastOfficeDate = officeDate;
   }
+
+  /// The times set by the reader for the offline offices; the online ones keep
+  /// the default times.
+  OfficeSchedule get _officeSchedule =>
+      context.read<FeatureFlagsState>().offlineLiturgyEnabled
+          ? context.read<OfficeScheduleState>().schedule
+          : OfficeSchedule.standard;
 
   static String _rawDate(DateTime date) =>
       DateFormat('yyyy-MM-dd').format(date);
@@ -205,13 +217,16 @@ class AelfHomePageState extends State<AelfHomePage>
   /// The rule lives in `utils/current_office.dart` so the whole clock can be
   /// walked in a test instead of waiting for the right hour.
   Future<void> _computeCurrentOffice() async {
+    final userSchedule = context.read<OfficeScheduleState>().schedule;
     final offlineEnabled = await getFeatureOfflineLiturgy();
     final now = DateTime.now();
     final String sectionName = currentOfficeSection(
       now,
       offlineEnabled: offlineEnabled,
+      schedule: userSchedule,
     );
-    final officeDate = officeDateAt(now);
+    final officeDate = officeDateAt(now,
+        schedule: offlineEnabled ? userSchedule : OfficeSchedule.standard);
 
     // Scheduling UI update after the first frame to avoid provider conflicts
     Future.microtask(() {
@@ -226,7 +241,7 @@ class AelfHomePageState extends State<AelfHomePage>
       context
           .read<LiturgyState>()
           .showOffice(sectionName, _rawDate(officeDate));
-      _lastOfficeDate = officeDate;
+      _lastDayCheck = now;
 
       context.read<PageState>().changeSectionAll(
             section: sectionIdx,

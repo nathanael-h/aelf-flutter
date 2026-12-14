@@ -184,8 +184,20 @@ reached, treat any id containing `africa` as `afrique`, and fall back to
   a weekday, with the flag both ways, and checks every result is a section
   `appSections` defines *and* one `LeftMenu` lists for that flag state.
   Opening on a hidden section would strand the user. It also checks the date
-  of the office (the previous day's Compline before 3h, across month and year
-  boundaries) and the 2-hour rule for reopening on the current office.
+  of the office (the previous day's Compline before the Readings, 3h by
+  default, across month and year
+  boundaries) and the delay before reopening on the current office: 1 hour,
+  2 hours with the online liturgy. With start times set by the reader, it
+  checks that the offices, Sunday Mass and the change of day follow them, that
+  the online liturgy ignores them, and that moving the start of the Readings
+  does not by itself change the day shown.
+- **`test/utils/office_schedule_test.dart`** keeps those start times
+  consistent (offices in the order of the day, Sunday Mass between the
+  Readings and Sext) and checks their storage: the defaults (Readings 3h,
+  Lauds 7h, Sunday Mass 8h, Terce 9h, Sext 12h, None 15h, Vespers 18h, Compline
+  21h) on a fresh install or an unreadable value.
+- **`test/widgets/office_hours_screen_test.dart`** sets a time in the settings
+  screen, resets it, and checks a time breaking the order is refused.
 - **`test/states/liturgy_state_coherence_test.dart`** builds a real
   `LiturgyState` and checks it applies all of that: startup defaults, an
   invalid stored region being replaced and written back, `selectOfflineLocation`
