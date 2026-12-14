@@ -27,7 +27,7 @@ Developer workflows (how to run & test locally)
   - Run app on a device: `flutter run -d <device-id>`
   - Analyzer: `dart analyze` or `flutter analyze`
   - Tests: `dart tool/test_runner.dart` (unit + widget, readable output; plain `flutter test` also works). Runs in every MR pipeline.
-  - Integration tests: `scripts/run_integration_tests.sh linux [files…]` (drives the real app; CI runs these on merge requests and `master`)
+  - Integration tests: `scripts/run_integration_tests.sh linux [files…]` (drives the real app; manual only, CI does not run them)
   - Format: `dart format .`
 - **Read `docs/testing.md` before changing anything under `lib/`.** The test
   suite's job is to keep the online (AELF API) liturgy — still used by anyone
@@ -48,9 +48,8 @@ Tests are mandatory (read before any change)
 - **Run the tests locally before every commit and push**, and report the real
   result:
   - always: `dart format` on the files you changed, `flutter analyze --no-fatal-infos` and `dart tool/test_runner.dart`;
-  - when navigation, the drawer, settings, feature flags, startup or
-    `integration_test/` changed: `scripts/run_integration_tests.sh linux <files…>`
-    (a few minutes: use a Bash timeout of 600000 ms).
+  - integration tests launch the app and are slow: run
+    `scripts/run_integration_tests.sh` only when the user asks for it.
 - **Never make a failing test pass by deleting it, skipping it, or loosening
   its assertion** without the user's explicit agreement. Fix the code, or, if
   the change is deliberate, update the test to the new intended behaviour.
@@ -60,14 +59,11 @@ Tests are mandatory (read before any change)
 - **Pre-push gate**: `scripts/git-hooks/pre-push`. Install once per clone with
   `git config core.hooksPath scripts/git-hooks` (check it is set before
   pushing). It blocks a push when a pushed `.dart` file is not
-  `dart format`ted, when the unit tests fail, when a changed integration test
-  fails, when `lib/` changed by 100+ lines with no
+  `dart format`ted, when the unit tests fail, when `lib/` changed by 100+ lines with no
   test changed, or when tests/test tooling changed without `docs/testing.md`.
   If it blocks, fix the cause. **Never bypass it** (`--no-verify`,
-  `AELF_ALLOW_NO_TEST_CHANGES`, `AELF_ALLOW_NO_DOC_CHANGES`,
-  `AELF_SKIP_INTEGRATION`) unless the user explicitly asks for that push. It
-  runs `dart format` + unit tests (~20s) and changed integration files (minutes):
-  give `git push` a Bash timeout of 600000 ms.
+  `AELF_ALLOW_NO_TEST_CHANGES`, `AELF_ALLOW_NO_DOC_CHANGES`) unless the user explicitly asks for that push. It
+  runs `dart format` + unit tests (~20s); it never launches the app.
 
 Project-specific conventions & patterns
 
