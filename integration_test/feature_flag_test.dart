@@ -1,4 +1,5 @@
 import 'package:aelf_flutter/utils/settings.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -105,5 +106,24 @@ void main() {
     expect(afterOptOut, containsAll(onlineOffices));
     expect(afterOptOut.where((s) => s.startsWith('offline_')), isEmpty,
         reason: 'opting out must fully restore the online liturgy');
+  });
+
+  testWidgets(
+      'the settings lead to the office hours and movable feasts screens',
+      (tester) async {
+    await launchApp(tester, prefs: {keyAdvancedMode: true});
+    await openSettings(tester);
+
+    for (final (row, content) in [
+      ('Heures des offices', 'Lectures'),
+      ('Fêtes changeantes', "Date de l'Épiphanie"),
+    ]) {
+      final entry = find.widgetWithText(ListTile, row);
+      await tester.ensureVisible(entry);
+      await tester.pump();
+      await tester.tap(entry);
+      await waitFor(tester, find.text(content));
+      await goBack(tester);
+    }
   });
 }

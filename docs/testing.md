@@ -198,6 +198,8 @@ reached, treat any id containing `africa` as `afrique`, and fall back to
   21h) on a fresh install or an unreadable value.
 - **`test/widgets/office_hours_screen_test.dart`** sets a time in the settings
   screen, resets it, and checks a time breaking the order is refused.
+- **`test/widgets/movable_feasts_screen_test.dart`** checks each choice of the
+  movable feasts screen changes its own feast's date.
 - **`test/states/liturgy_state_coherence_test.dart`** builds a real
   `LiturgyState` and checks it applies all of that: startup defaults, an
   invalid stored region being replaced and written back, `selectOfflineLocation`
@@ -376,7 +378,7 @@ its own report in `build/test-results/integration-<file>.xml`.
 | --- | --- | --- |
 | `app_launch_test.dart` | the app boots, the shell renders, navigation works | blocking |
 | `online_liturgy_test.dart` | with the flag off, every online office opens; nothing offline leaks in | blocking |
-| `feature_flag_test.dart` | fresh install is on the offline offices; the menu swaps correctly both ways | blocking |
+| `feature_flag_test.dart` | fresh install is on the offline offices; the menu swaps correctly both ways; the settings open the office hours and movable feasts screens | blocking |
 | `offline_liturgy_test.dart` | the in-development offline offices | non-blocking |
 
 `offline_liturgy_test.dart` is `allow_failure: true`: a half-finished offline
