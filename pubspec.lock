@@ -679,8 +679,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: auch-amiens
-      resolved-ref: "90f7946d31d665dfa380e5c0cf34775014252ef1"
+      ref: b51e8fe56fbabcdaf04f44980140c6cad6719877
+      resolved-ref: b51e8fe56fbabcdaf04f44980140c6cad6719877
       url: "https://github.com/franzoom/offline-liturgy.git"
     source: git
     version: "3.2.0"
