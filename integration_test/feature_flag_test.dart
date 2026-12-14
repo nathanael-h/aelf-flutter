@@ -48,7 +48,7 @@ void main() {
     await launchApp(tester);
     await openSectionMenu(tester);
 
-    final listed = listedSectionNames(tester);
+    final listed = await listedSectionNames(tester);
 
     for (final section in offlineOffices) {
       expect(listed, contains(section), reason: '"$section" is missing');
@@ -63,7 +63,8 @@ void main() {
 
     // The labels a user actually reads: the offline offices borrow the online
     // titles, so nothing in the drawer announces itself as in-development.
-    expect(listedSections(tester), containsAll(<String>['Messe', 'Vêpres']));
+    expect(
+        await listedSections(tester), containsAll(<String>['Messe', 'Vêpres']));
   });
 
   testWidgets('turning the switch on from settings swaps the menu over',
@@ -73,9 +74,9 @@ void main() {
 
     // --- starts on the online offices -------------------------------------
     await openSectionMenu(tester);
-    expect(listedSectionNames(tester), containsAll(onlineOffices));
+    expect(await listedSectionNames(tester), containsAll(onlineOffices));
     expect(
-      listedSectionNames(tester).where((s) => s.startsWith('offline_')),
+      (await listedSectionNames(tester)).where((s) => s.startsWith('offline_')),
       isEmpty,
     );
 
@@ -86,7 +87,7 @@ void main() {
 
     // --- the menu now offers the offline offices instead ------------------
     await openSectionMenu(tester);
-    final afterOptIn = listedSectionNames(tester);
+    final afterOptIn = await listedSectionNames(tester);
 
     expect(afterOptIn, containsAll(offlineOffices));
     for (final section in onlineOffices) {
@@ -99,7 +100,7 @@ void main() {
     await goBack(tester);
 
     await openSectionMenu(tester);
-    final afterOptOut = listedSectionNames(tester);
+    final afterOptOut = await listedSectionNames(tester);
 
     expect(afterOptOut, containsAll(onlineOffices));
     expect(afterOptOut.where((s) => s.startsWith('offline_')), isEmpty,

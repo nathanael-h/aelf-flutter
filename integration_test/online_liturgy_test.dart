@@ -33,7 +33,7 @@ void main() {
     await openSectionMenu(tester);
 
     // --- the menu offers the Bible and every online office ----------------
-    final listed = listedSections(tester);
+    final listed = await listedSections(tester);
     expect(listed, contains('Bible'));
     for (final section in onlineSections) {
       expect(listed, contains(section), reason: '"$section" is missing');
@@ -43,7 +43,7 @@ void main() {
     // The offline offices share their labels with the online ones, so the
     // section names are what says which of the two the drawer is listing.
     expect(
-      listedSectionNames(tester).where((s) => s.startsWith('offline_')),
+      (await listedSectionNames(tester)).where((s) => s.startsWith('offline_')),
       isEmpty,
       reason: 'the offline liturgy must stay hidden while the flag is off',
     );

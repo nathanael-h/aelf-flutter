@@ -383,6 +383,13 @@ does not report those).
 
 ### Conventions
 
+The drawer only builds the rows near the screen, and its last one
+("Calendrier Liturgique") is below the fold of the default desktop window: the
+harness scrolls the drawer to tap a section (`tapSection`, `tapSectionByName`)
+and to list them (`listedSections`, `listedSectionNames`, both async). Reading
+the built rows alone misses sections, and makes an "is not listed" assertion
+pass for the wrong reason.
+
 Two rules keep the suite stable — `integration_test/helpers/app_harness.dart`
 has the details:
 
