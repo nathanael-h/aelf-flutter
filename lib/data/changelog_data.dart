@@ -4,6 +4,22 @@ import 'package:aelf_flutter/models/changelog_entry.dart';
 /// version » and the rest under « Historique des changements ».
 final List<ChangelogEntry> changelogEntries = [
   ChangelogEntry(
+      version: "2.1.2", date: "14/12/2026", description: """Nouveautés :
+- Propre du diocèse de Mende.
+- Les heures auxquelles l’application passe d’un office à l’autre sont réglables dans les paramètres (« Heures des offices »).
+- L’application revient à l’office en cours après une heure d’absence, au lieu de deux.
+- Une barre de défilement, que l’on peut faire glisser, dans les offices et dans la Bible.
+- Deux boutons permettent d’ajuster finement la taille du texte.
+- Quand les versets imprécatoires sont masqués, leurs numéros sont indiqués, par exemple [6–9].
+- En mode « Avancé », les fêtes changeantes se règlent dans un écran à part.
+
+Corrections :
+- Laudes, Lectures, Vêpres : des conclusions erronées de plusieurs oraisons sont supprimées.
+- Rang de certaines mémoires dans les calendriers diocésains.
+- Annonces des lectures de la messe conformes au lectionnaire.
+- Majuscules aux noms des diocèses et des lieux.
+- Diverses corrections de textes."""),
+  ChangelogEntry(
       version: "2.1.1", date: "11/12/2026", description: """Nouveautés :
 - Propres des diocèses d’Auch et d’Amiens.
 - Saint Charles de Foucauld et saint Daniel Brottier : leurs textes sont disponibles dans tous les diocèses français qui les célèbrent.
@@ -14,7 +30,6 @@ Corrections :
 - Antiennes invitatoires de l’Avent.
 - Magnificat : les versets 46 et 47 sont distingués.
 - Cantiques latins : les demi-versets sont rétablis.
-- Prière eucharistique III : coquilles et rubriques manquantes.
 - Diverses corrections de textes."""),
   ChangelogEntry(
       version: "2.0.2", date: "07/12/2026", description: """Nouveautés :
