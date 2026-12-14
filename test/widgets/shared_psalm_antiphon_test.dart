@@ -8,6 +8,7 @@ import 'package:aelf_flutter/utils/theme_provider.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_display.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_compline_view.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
@@ -88,7 +89,10 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(frame(false, office));
     final controller = tester.widget<TabBarView>(find.byType(TabBarView));
-    final tabs = controller.children.whereType<PsalmTabWidget>();
+    final tabs = controller.children
+        .cast<ReadingScrollArea>()
+        .map((area) => area.child)
+        .whereType<PsalmTabWidget>();
     expect(tabs.map((tab) => tab.antiphonLayout), [
       PsalmAntiphonLayout.opening,
       PsalmAntiphonLayout.closing,

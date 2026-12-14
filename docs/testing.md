@@ -275,6 +275,26 @@ tests also check at phone width that Psalm 58 retains its surrounding text
 when filtered by the engine, and that the markers left in place of omitted
 verses (`[6–9]`) use the rubric color and the verse number size.
 
+### Scrolling and zooming long texts
+
+Offices and Bible chapters carry a scrollbar whose thumb can be dragged
+(`reading_scroll_area.dart`). Each scroll view (office tab, Bible page) needs
+its own controller: with a shared one, the thumb cannot tell which text it
+moves. The pinch zoom anchors the text under the fingers across all of these
+controllers (`scroll_anchor.dart`).
+
+- **`widgets/reading_scroll_area_test.dart`** — the thumb moves through the
+  text in scroll mode and in tabs, each tab keeping its own position; every
+  tab of a real office has exactly one scroll view, of a height known from
+  the start (the thumb must not change size while scrolling); the thumb stays long
+  enough to be grabbed; a tab kept alive off screen is not the one anchored
+  by a zoom; scrolling, in tabs
+  or in scroll mode, does not repaint the text; the thumb is hidden while a
+  pinch magnifies the content;
+  desktop platforms add no second scrollbar.
+- **`widgets/pinch_zoom_area_test.dart`** — pinching zooms even over a scroll
+  view, and leaves the text under the fingers in place, in every layout.
+
 ### Shared widgets and the theme
 
 A lot of the UI is used by *both* liturgies, so a change made while building

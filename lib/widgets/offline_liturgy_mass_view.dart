@@ -3,6 +3,8 @@ import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
 import 'package:offline_liturgy/assets/libraries/biblical_book_labels.dart';
 import 'package:provider/provider.dart';
+import 'package:aelf_flutter/widgets/reading_sliver.dart';
+import 'package:aelf_flutter/widgets/reading_list_view.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
@@ -10,6 +12,7 @@ import 'package:aelf_flutter/widgets/liturgy_part_title.dart';
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/base_office_view_state.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_footer_widget.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_header_display.dart';
@@ -369,7 +372,9 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                 LiturgyTabBar(tabs: _buildTabs()),
                 Expanded(
                   child: PinchZoomSelectionArea(
-                    child: TabBarView(children: _buildTabViews(context)),
+                    child: TabBarView(
+                        children:
+                            ReadingScrollArea.each(_buildTabViews(context))),
                   ),
                 ),
               ],
@@ -546,7 +551,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                 EdgeInsets.symmetric(horizontal: officeSideMargin(context)),
             sliver: SliverMainAxisGroup(slivers: [
               if (_hasOfficeTab)
-                SliverToBoxAdapter(
+                ReadingSliver(
                   child: _OfficeTab(
                     celebrationKey: widget.celebrationKey,
                     massDefinition: widget.massDefinition,
@@ -563,7 +568,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                     shrinkWrap: true,
                   ),
                 ),
-              SliverToBoxAdapter(
+              ReadingSliver(
                 child: _IntroductionTab(
                   belowTitle: _localSolemnityButton,
                   massDefinition: widget.massDefinition,
@@ -574,7 +579,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                 ),
               ),
               if (_hasSequence && parts.isEmpty)
-                SliverToBoxAdapter(
+                ReadingSliver(
                   child: Padding(
                     padding: EdgeInsets.only(top: 8.0 * zoom / 100),
                     child: _MassSequenceTab(
@@ -587,7 +592,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                 // The sequence is sung right before the Gospel acclamation,
                 // which is always the last reading part.
                 if (_hasSequence && i == parts.length - 1)
-                  SliverToBoxAdapter(
+                  ReadingSliver(
                     child: Padding(
                       padding: EdgeInsets.only(top: 8.0 * zoom / 100),
                       child: _MassSequenceTab(
@@ -596,7 +601,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                       ),
                     ),
                   ),
-                SliverToBoxAdapter(
+                ReadingSliver(
                   child: Padding(
                     padding: EdgeInsets.only(top: i > 0 ? 8.0 * zoom / 100 : 0),
                     child: _ReadingPartTab(
@@ -612,7 +617,7 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                   ),
                 ),
                 if (shortFormKeys.containsKey(i))
-                  SliverToBoxAdapter(
+                  ReadingSliver(
                     child: Padding(
                       padding: EdgeInsets.only(top: 8.0 * zoom / 100),
                       child: _ReadingPartTab(
@@ -628,14 +633,14 @@ class _MassOfficeDisplayState extends State<MassOfficeDisplay> {
                   ),
               ],
               if (_hasOfferingTab)
-                SliverToBoxAdapter(
+                ReadingSliver(
                     child: _OfferingTab(
                         massData: widget.massData, shrinkWrap: true)),
               if (_hasCommunionTab)
-                SliverToBoxAdapter(
+                ReadingSliver(
                     child: _CommunionTab(
                         massData: widget.massData, shrinkWrap: true)),
-              const SliverToBoxAdapter(child: OfficeFooterWidget()),
+              const ReadingSliver(child: OfficeFooterWidget()),
             ]),
           ),
         ],
@@ -666,7 +671,7 @@ class _MassSequenceTab extends StatelessWidget {
     final hymn = entry.hymnData;
     final baseTitle = liturgyLabels['sequence'] ?? 'Séquence';
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -730,7 +735,7 @@ class _OfficeTab extends StatelessWidget {
     // A selector, nothing to copy: unlike the offices' texts, the whole
     // tab stays out of the reading view's text selection
     return SelectionContainer.disabled(
-      child: ListView(
+      child: ReadingListView(
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -986,7 +991,7 @@ class _IntroductionTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -1046,7 +1051,7 @@ class _ReadingPartTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -1657,7 +1662,7 @@ class _OfferingTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -1693,7 +1698,7 @@ class _CommunionTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
     final communion = massData.communionAntiphon ?? [];
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,

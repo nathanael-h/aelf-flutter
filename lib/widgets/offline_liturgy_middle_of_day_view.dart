@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/widgets/reading_list_view.dart';
 import 'package:aelf_flutter/utils/psalm_antiphon_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
@@ -13,6 +14,7 @@ import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
 import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
 import 'package:provider/provider.dart';
@@ -212,7 +214,9 @@ class _OfficeDisplay extends StatelessWidget {
                 LiturgyTabBar(tabs: _buildTabs(context)),
                 Expanded(
                   child: PinchZoomSelectionArea(
-                    child: TabBarView(children: _buildTabViews(context)),
+                    child: TabBarView(
+                        children:
+                            ReadingScrollArea.each(_buildTabViews(context))),
                   ),
                 ),
               ],
@@ -258,7 +262,10 @@ class _OfficeDisplay extends StatelessWidget {
         // Inside the scroll view, so the scrollbar stays on the screen edge
         // and the margins still scroll.
         padding: EdgeInsets.symmetric(horizontal: officeSideMargin(context)),
-        child: Column(
+        child: // Scrolling then only moves the text, without painting it
+// again.
+            RepaintBoundary(
+                child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_hasOfficeTab(context)) ...[
@@ -305,7 +312,7 @@ class _OfficeDisplay extends StatelessWidget {
             ),
             const OfficeFooterWidget(),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -415,7 +422,7 @@ class _OfficeTab extends StatelessWidget {
     // A selector, nothing to copy: unlike the offices' texts, the whole
     // tab stays out of the reading view's text selection
     return SelectionContainer.disabled(
-      child: ListView(
+      child: ReadingListView(
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -484,7 +491,7 @@ class _IntroductionTab extends StatelessWidget {
     final additionalInfo =
         officeAdditionalInfo(definition.liturgicalTime, calendar, date);
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -522,7 +529,7 @@ class _CapituleTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,

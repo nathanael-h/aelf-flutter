@@ -6,6 +6,8 @@ import 'package:offline_liturgy/classes/psalms_class.dart';
 import 'package:offline_liturgy/classes/calendar_class.dart';
 import 'package:offline_liturgy/tools/date_tools.dart';
 import 'package:offline_liturgy/assets/libraries/french_liturgy_labels.dart';
+import 'package:aelf_flutter/widgets/reading_sliver.dart';
+import 'package:aelf_flutter/widgets/reading_list_view.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/featureFlagsState.dart';
 import 'package:aelf_flutter/states/localSolemnitiesState.dart';
@@ -795,7 +797,7 @@ class HymnsTabWidget extends StatelessWidget {
         );
       }
       final zoom = context.watch<CurrentZoom>().value;
-      return ListView(
+      return ReadingListView(
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
         children: [
           Center(child: Text(emptyMessage ?? 'No hymn available')),
@@ -865,7 +867,7 @@ class PsalmTabWidget extends StatelessWidget {
     if (hasSvg && !shrinkWrap) {
       return CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
+          ReadingSliver(
             child: PsalmDisplayHeader(
               psalm: psalm,
               antiphon1: antiphonLayout.showsOpening ? antiphon1 : null,
@@ -878,7 +880,7 @@ class PsalmTabWidget extends StatelessWidget {
               color: Theme.of(context).scaffoldBackgroundColor,
               child: PsalmToneWidget(svgData: svgData!),
             ),
-            sliver: SliverToBoxAdapter(
+            sliver: ReadingSliver(
               child: Padding(
                 padding: EdgeInsets.only(bottom: 16.0 * zoom / 100),
                 child: PsalmDisplayBody(
@@ -890,13 +892,13 @@ class PsalmTabWidget extends StatelessWidget {
               ),
             ),
           ),
-          if (continuation != null) SliverToBoxAdapter(child: continuation),
-          SliverToBoxAdapter(child: SizedBox(height: 24.0 * zoom / 100)),
+          if (continuation != null) ReadingSliver(child: continuation),
+          ReadingSliver(child: SizedBox(height: 24.0 * zoom / 100)),
         ],
       );
     }
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,

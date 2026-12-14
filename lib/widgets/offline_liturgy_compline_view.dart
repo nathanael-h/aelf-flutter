@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/widgets/reading_list_view.dart';
 import 'package:aelf_flutter/utils/psalm_antiphon_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +13,7 @@ import 'package:offline_liturgy/offices/compline/compline_export.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_header_display.dart';
 import 'package:aelf_flutter/widgets/reading_margin.dart';
 import 'package:aelf_flutter/widgets/pinch_zoom_area.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/evangelic_canticle_display.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/scripture_display.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/office_common_widgets.dart';
@@ -255,7 +257,10 @@ class ComplineOfficeDisplay extends StatelessWidget {
         // Inside the scroll view, so the scrollbar stays on the screen edge
         // and the margins still scroll.
         padding: EdgeInsets.symmetric(horizontal: officeSideMargin(context)),
-        child: Column(
+        child: // Scrolling then only moves the text, without painting it
+// again.
+            RepaintBoundary(
+                child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_hasOfficeTab()) ...[
@@ -302,7 +307,7 @@ class ComplineOfficeDisplay extends StatelessWidget {
             ),
             const OfficeFooterWidget(),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -381,7 +386,7 @@ class ComplineOfficeDisplay extends StatelessWidget {
       ),
     ]);
 
-    return TabBarView(children: views);
+    return TabBarView(children: ReadingScrollArea.each(views));
   }
 }
 
@@ -406,7 +411,7 @@ class _OfficeTab extends StatelessWidget {
     // A selector, nothing to copy: unlike the offices' texts, the whole
     // tab stays out of the reading view's text selection
     return SelectionContainer.disabled(
-      child: ListView(
+      child: ReadingListView(
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -481,7 +486,7 @@ class _IntroductionTab extends StatelessWidget {
     final additionalInfo = officeAdditionalInfo(
         definition.liturgicalTime, calendar, definition.context.date);
 
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
@@ -536,7 +541,7 @@ class _ReadingTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -569,7 +574,7 @@ class _CanticleTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,
@@ -591,7 +596,7 @@ class _OrationTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.watch<CurrentZoom>().value;
-    return ListView(
+    return ReadingListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: tabScrollPadding(zoom,

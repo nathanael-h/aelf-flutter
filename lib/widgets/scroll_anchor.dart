@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -111,6 +112,29 @@ class ScrollAnchor {
     // point scaled uniformly.
     return (pixels + anchor.focalY) * ratio - anchor.focalY;
   }
+}
+
+/// Hands the [ScrollAnchor] of a zoomable area down to its scroll views, and
+/// tells them when a pinch is magnifying the content.
+class ScrollAnchorScope extends InheritedWidget {
+  const ScrollAnchorScope(
+      {super.key,
+      required this.anchor,
+      required this.magnified,
+      required super.child});
+
+  final ScrollAnchor anchor;
+
+  /// True while the content is scaled by the pinch preview.
+  final ValueListenable<bool> magnified;
+
+  /// Does not register a dependency: an area keeps its anchor for life.
+  static ScrollAnchorScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ScrollAnchorScope>();
+
+  @override
+  bool updateShouldNotify(ScrollAnchorScope oldWidget) =>
+      anchor != oldWidget.anchor || magnified != oldWidget.magnified;
 }
 
 /// A [ScrollController] whose scroll view a [ScrollAnchor] can keep in place.

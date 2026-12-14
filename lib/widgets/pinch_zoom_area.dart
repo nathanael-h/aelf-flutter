@@ -2,7 +2,7 @@ import 'dart:developer' as dev;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
-import 'package:aelf_flutter/widgets/reading_scrollbar.dart';
+import 'package:aelf_flutter/widgets/reading_scroll_area.dart';
 import 'package:aelf_flutter/widgets/scroll_anchor.dart';
 
 /// Maps two-finger pinches on its content to [CurrentZoom] updates.
@@ -29,13 +29,13 @@ import 'package:aelf_flutter/widgets/scroll_anchor.dart';
 /// is accounted for. Two modes are available:
 /// - The default constructor is for content that builds its own vertical
 ///   scroll views (e.g. a `TabBarView` of independent tabs, or a `PageView`
-///   of Bible chapters). The anchored controller is handed to them through
-///   a [PrimaryScrollController], which vertical scroll views without an
-///   explicit controller pick up on mobile platforms; the one under the
-///   fingers is corrected.
-/// - [PinchZoomSelectionArea.scrollAnchored] hands the controller to
-///   [builder] instead, and also wraps the content in a [ReadingScrollbar]
-///   so the reader can see where they are in the text.
+///   of Bible chapters). Those wrapped in a [ReadingScrollArea] get their own
+///   anchored controller and a scrollbar. The others are handed a shared
+///   anchored controller through a [PrimaryScrollController], which vertical
+///   scroll views without an explicit controller pick up on mobile platforms.
+///   Either way, the one under the fingers is corrected.
+/// - [PinchZoomSelectionArea.scrollAnchored] is for a single scroll view: it
+///   wraps it in a [ReadingScrollArea] and hands its controller to [builder].
 ///
 /// [selectable] wraps the content in a [SelectionArea]; turn it off when the
 /// content already provides its own.
@@ -80,17 +80,24 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
   /// Visual scale applied to the content while pinching (1 otherwise).
   final ValueNotifier<double> _previewScale = ValueNotifier(1.0);
 
+  /// True while [_previewScale] magnifies the content, for the scrollbars.
+  final ValueNotifier<bool> _magnified = ValueNotifier(false);
+
   /// True from the moment a second finger lands until every finger is
   /// lifted, so that a finger left on screen after a pinch does not start
   /// scrolling.
   bool _scrollLocked = false;
   final ScrollAnchor _anchor = ScrollAnchor();
-  late final ScrollController _scrollController = _anchor.createController();
+
+  /// For the scroll views without a [ReadingScrollArea] of their own, in the
+  /// default mode only.
+  ScrollController? _sharedController;
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _sharedController?.dispose();
     _previewScale.dispose();
+    _magnified.dispose();
     super.dispose();
   }
 
@@ -144,6 +151,7 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
     final zoomBefore = _zoomBeforePinch!;
     _previewScale.value = (_span / _initialSpan!).clamp(
         CurrentZoom.minZoom / zoomBefore, CurrentZoom.maxZoom / zoomBefore);
+    _magnified.value = true;
   }
 
   void _endPinch() {
@@ -152,6 +160,7 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
     _initialSpan = null;
     _zoomBeforePinch = null;
     _previewScale.value = 1.0;
+    _magnified.value = false;
     if ((scale - 1).abs() < _minScaleChange) return;
 
     final newZoom = ((zoomBefore * scale / _zoomStep).round() * _zoomStep)
@@ -183,13 +192,10 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
   Widget build(BuildContext context) {
     final Widget content = widget.child != null
         ? PrimaryScrollController(
-            controller: _scrollController,
+            controller: _sharedController ??= _anchor.createController(),
             child: _preview(widget.child!),
           )
-        : ReadingScrollbar(
-            controller: _scrollController,
-            child: _preview(widget.builder!(context, _scrollController)),
-          );
+        : _preview(ReadingScrollArea(child: _anchoredScrollView()));
     final behavior = ScrollConfiguration.of(context);
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -204,8 +210,25 @@ class _PinchZoomSelectionAreaState extends State<PinchZoomSelectionArea> {
         behavior: _scrollLocked
             ? behavior.copyWith(physics: const NeverScrollableScrollPhysics())
             : behavior,
-        child: widget.selectable ? SelectionArea(child: content) : content,
+        child: ScrollAnchorScope(
+          anchor: _anchor,
+          magnified: _magnified,
+          child: widget.selectable ? SelectionArea(child: content) : content,
+        ),
       ),
     );
+  }
+
+  /// The scroll view of [PinchZoomSelectionArea.scrollAnchored].
+  Widget _anchoredScrollView() {
+    return Builder(builder: (context) {
+      final controller = PrimaryScrollController.of(context);
+      // It takes the controller explicitly: the vertical lists nested in it
+      // must not attach to it as well.
+      return PrimaryScrollController.none(
+        child:
+            Builder(builder: (context) => widget.builder!(context, controller)),
+      );
+    });
   }
 }
