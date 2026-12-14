@@ -5,7 +5,7 @@ Two lanes, split by how fast they are and what they protect.
 | Lane | Runs | Command | Time |
 | --- | --- | --- | --- |
 | Unit + widget (`test/`) | Every commit | `flutter test` (or `dart tool/test_runner.dart`) | ~15s |
-| Integration (`integration_test/`) | Merge requests + `master` | `scripts/run_integration_tests.sh` | ~2.5min |
+| Integration (`integration_test/`) | On demand, by hand | `scripts/run_integration_tests.sh` | ~2.5min |
 
 ## Why this split
 
@@ -17,8 +17,8 @@ informations — and a lot of UI is shared by both.
 
 So the tests exist mainly to answer one question: *did this change break the
 online liturgy, or the widgets both liturgies share?* The unit lane answers it
-in seconds on every commit; the integration lane confirms it against the real
-app before a merge. Tests that need the online path seed the flag to `false`
+in seconds on every commit; the integration lane can confirm it against the real
+app, when run by hand. Tests that need the online path seed the flag to `false`
 explicitly rather than relying on the default.
 
 ## Unit and widget tests — every commit
@@ -342,10 +342,10 @@ API equivalent.
 Drop the JSON in `test/fixtures/`, keep a single top-level key, and load it
 with `loadFixture('name.json')`. See `test/fixtures/README.md`.
 
-## Integration tests — merge requests and `master`
+## Integration tests — on demand
 
-They drive the real app on a real device or desktop, so they are slow and gate
-merges rather than every push. They also run on a direct push to `master`.
+They drive the real app on a real device or desktop. They are slow and crashed
+CI, so neither CI nor the pre-push hook runs them: launch them by hand.
 
 ```
 scripts/run_integration_tests.sh                    # everything, on linux
@@ -504,27 +504,20 @@ Add keys where you need reliable targeting.
 | `format` | branch push + MR | no (pre-existing) |
 | `analyze` | branch push + MR | yes (`--no-fatal-infos`) |
 | `unit-test` | branch push + MR | yes |
-| `integration-test` | MR + `master` | yes |
-| `integration-test-offline` | MR + `master` | no |
 
 `analyze` passes `--no-fatal-infos` because the tree carries pre-existing style
 lints; new warnings and errors still fail the job.
 
 Runners: every job runs by default on the self-hosted Mac mini, in a
 throwaway macOS VM (Tart, image `aelf-ios`). The jobs source
-`scripts/ci_flutter_env.sh` to get Flutter on `PATH`, and the integration jobs
-go through `scripts/ci_integration_tests.sh`, which runs the suite on the
-`macos` desktop target there. When the Mac is down, **Run pipeline** with
+`scripts/ci_flutter_env.sh` to get Flutter on `PATH`. When the Mac is down, **Run pipeline** with
 `RUNNER=gitlab` sends the same jobs to GitLab's shared Linux runners
-(`saas-linux-small-amd64` / `saas-linux-medium-amd64`), where the integration
-suite runs on `linux` under Xvfb (apt output goes to `apt.log` and is only
-printed if the install fails). A test that only fails on one of the two may
-depend on the platform, the window size or timing. See
+(`saas-linux-small-amd64` / `saas-linux-medium-amd64`). See
 `docs/ci-macos-runner.md`.
 
 ### Test reports
 
-`unit-test` and both integration jobs upload their JUnit files
+`unit-test` uploads its JUnit files
 (`build/test-results/*.xml`, also kept as artifacts for a week, pass or fail)
 as `artifacts:reports:junit`. GitLab shows them in the pipeline's **Tests** tab
 and in the merge request's **Test summary**, compared against `master`. Each

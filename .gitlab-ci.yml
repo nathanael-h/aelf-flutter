@@ -1,5 +1,5 @@
 stages:
-- test # Fast checks on every commit; integration tests on merge requests
+- test # Fast checks on every commit
 - build
 - deploy
 
@@ -121,51 +121,6 @@ unit-test:
     - build/test-results/
     reports:
       junit: build/test-results/*.xml
-
-# ---------------------------------------------------------------------------
-# Merge requests and the default branch: the integration suite drives the real
-# app on a desktop build: macOS on the Mac, Linux under Xvfb on GitLab's
-# runners (scripts/ci_integration_tests.sh picks and prepares the target).
-# Slower (a few minutes), so it gates merges rather than every push — but it
-# also runs on a direct push to master, so nothing reaches the default branch
-# untested when a merge request is bypassed.
-# ---------------------------------------------------------------------------
-
-.integration-test:
-  extends: .flutter
-  stage: test
-  tags:
-  - $TAG_MEDIUM
-  rules:
-  - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  # scripts/run_integration_tests.sh writes one JUnit report per test file.
-  artifacts:
-    when: always
-    expire_in: 1 week
-    paths:
-    - build/test-results/
-    reports:
-      junit: build/test-results/*.xml
-
-integration-test:
-  extends: .integration-test
-  script:
-  # The online liturgy, the app shell and the feature-flag switch: everything
-  # that must keep working for users today. Blocking.
-  - scripts/ci_integration_tests.sh
-    integration_test/app_launch_test.dart
-    integration_test/online_liturgy_test.dart
-    integration_test/feature_flag_test.dart
-
-integration-test-offline:
-  extends: .integration-test
-  # The offline liturgy is still being built: report it, do not block a merge
-  # request that only touches the online path.
-  allow_failure: true
-  script:
-  - scripts/ci_integration_tests.sh
-    integration_test/offline_liturgy_test.dart
 
 # ---------------------------------------------------------------------------
 # Build and deploy

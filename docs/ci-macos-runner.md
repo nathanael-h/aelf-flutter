@@ -33,7 +33,7 @@ The jobs take their image and tags from variables: `JOB_IMAGE`, `TAG_SMALL`, `TA
 The job scripts are the same on both:
 
 - `. scripts/ci_flutter_env.sh` puts Flutter `$FLUTTER_VERSION` on `PATH`. On the Mac it runs `fvm use`; in the Linux image Flutter is already there.
-- `scripts/ci_integration_tests.sh <files>` picks the desktop target the host can drive:
+- `scripts/ci_integration_tests.sh <files>` (no CI job calls it any more; run it by hand) picks the desktop target the host can drive:
   - **macOS**: device `macos`. The VM has no signing certificate, so the script signs the app ad hoc ("Sign to Run Locally") through `FLUTTER_XCODE_*` variables, which Flutter passes to xcodebuild as build settings. The project files are not touched.
   - **Linux**: installs the GTK toolchain, then device `linux` under Xvfb.
 
