@@ -135,7 +135,7 @@ class LeftMenuOfficeHeader extends StatelessWidget {
   /// The day's full feast list: a square per celebration's liturgical colour
   /// plus its title, in addition to the retained celebration already
   /// headlined above. In simplified mode, tapping one opens a popup
-  /// explaining that choosing among them requires "mode Avancé" — in
+  /// explaining that choosing among them requires "mode avancé" — in
   /// advanced mode that popup would make no sense, so the rows are inert
   /// (picking among them there already goes through the office's own
   /// selector, not this static list).
@@ -196,7 +196,7 @@ class LeftMenuOfficeHeader extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         content: const Text(
-            'Pour accéder à ces fêtes, passez l\'application en « mode Avancé » dans les paramètres.'),
+            'Pour accéder à ces fêtes, passez l\'application en « mode avancé » dans les paramètres.'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(ctx),

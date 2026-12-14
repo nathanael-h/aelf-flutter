@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:diacritic/diacritic.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
+import 'package:aelf_flutter/utils/text_management.dart';
 
 int _byFrenchName(LocationNode a, LocationNode b) =>
     removeDiacritics(a.location.frenchName.toLowerCase())
@@ -98,7 +99,7 @@ class _LocationSelectorWidgetState extends State<LocationSelectorWidget> {
               size: depth > 0 ? 20 : null,
             ),
             title: Text(
-              node.location.frenchName,
+              capitalizeFirst(node.location.frenchName),
               style: TextStyle(
                 fontWeight: isSelected
                     ? FontWeight.bold

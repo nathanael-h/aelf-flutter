@@ -403,14 +403,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('mode Avancé'),
+        find.textContaining('mode avancé'),
         findsOneWidget,
       );
 
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('mode Avancé'), findsNothing);
+      expect(find.textContaining('mode avancé'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -429,7 +429,7 @@ void main() {
       await tester.tap(find.text('Sainte Cécile'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('mode Avancé'), findsNothing);
+      expect(find.textContaining('mode avancé'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
