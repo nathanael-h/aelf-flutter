@@ -56,5 +56,4 @@ The font is declared in `pubspec.yaml` as the `LiturgicalSymbols` family. The gl
 
 ## Not yet migrated
 
-- `formatted_text_parser.dart` (used by the Hebrew/Greek psalm parsers) still uses the old Unicode approach: `R/`→℟, `V/`→℣, `*`→✽.
 - `U+E00C` (Cross) is in the font but not referenced by any code.

@@ -78,7 +78,7 @@ Project-specific conventions & patterns
 - Zoom / sizing: the app uses a `CurrentZoom` provider. Sizes are computed like: `fontSize * (zoom ?? 100) / 100`. Respect this pattern when changing text sizes.
 - HTML content: content frequently contains HTML stored in YAML/JSON assets. Widgets use `flutter_html` to render it and define styles maps keyed by selectors.
   - See `lib/widgets/liturgy_part_content.dart`, `lib/widgets/liturgy_part_intro.dart`, and `lib/widgets/liturgy_content.dart` (utility `extractVerses`) for parsing/rendering patterns.
-- Text formats: there are two formats in the codebase — legacy HTML and YAML-based markup. Parsers live in `lib/parsers/`: `FormattedTextParser` (legacy HTML, largely unused) and `YamlTextParser` (active, used throughout widgets).
+- Text formats: there are two formats in the codebase — legacy HTML and YAML-based markup. Parsers live in `lib/parsers/` (see `lib/parsers/parsers_documentation.md`): `YamlTextParser` (offline markup, used throughout widgets) and `PsalmParser` (psalms with verse numbers). The legacy HTML parsers were removed.
 - Keep changes minimal and backward-compatible: prefer refactors that preserve current widget APIs (avoid renaming or removing public constructors used across many files).
 - Do not break the existing liturgy (compline, mass, vespers, etc.) that uses the external API. It is working, and must keep working reliably for users who switch the new (offline) version off. Very important!
 
@@ -100,7 +100,7 @@ Files an agent should read first (in order)
 - `lib/widgets/offline_liturgy_common_widgets/base_office_view_state.dart` — abstract base for all office view states; reads SVG settings (`_svgSource`) and passes them to `CelebrationContext.copyWith()`
 - `lib/widgets/offline_liturgy_common_widgets/psalm_tone_widget.dart` — StatefulWidget that displays SVG psalm music sheets; uses PageView + dot indicator for multiple SVGs
 - `lib/utils/svg_preprocessor.dart` — `preprocessPsalmSvg()`: replaces font family, text colour (`currentColor`), and red colour in SVG strings before rendering
-- `lib/parsers/` — `YamlTextParser` and `FormattedTextParser`
+- `lib/parsers/` — `YamlTextParser` and `PsalmParser`
 - `lib/states/currentZoomState.dart` — `CurrentZoom` ChangeNotifier
 - `lib/states/liturgyState.dart` — includes `psalmSvgEnabled` / `psalmSvgSource` for SVG feature state (persisted via SharedPreferences)
 - `pubspec.yaml` — packages & assets declared; update here when adding dependencies or assets
