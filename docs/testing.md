@@ -479,17 +479,20 @@ user asks.
 
 ## Marionette
 
-`marionette_flutter` is wired into `main()` in debug builds and exposes the
-running app to an MCP client for interactive exploration — inspecting the
-widget tree, tapping, entering text, hot reload. It is a **development** tool,
-not part of CI: it needs an app someone already started, and it has no
-assertions.
+`marionette_flutter` exposes the running app to an MCP client for interactive
+exploration — inspecting the widget tree, tapping, entering text, hot reload.
+It is a **development** tool, not part of CI: it needs an app someone already
+started, and it has no assertions.
+
+It is a `dev_dependency` and is not wired into `lib/main.dart`, so it never
+ships in a release build. Its entry point is `tool/main_marionette.dart`, which
+installs `MarionetteBinding` and then calls `runAelfApp()`.
 
 Use it to work out how to reach a screen, then encode what you learned as an
 `integration_test/` case.
 
 ```
-flutter run -d linux            # note the VM service URI it prints
+flutter run -d linux -t tool/main_marionette.dart   # note the VM service URI it prints
 ```
 
 Most widgets carry no `ValueKey`, so Marionette matches them by text or type.
