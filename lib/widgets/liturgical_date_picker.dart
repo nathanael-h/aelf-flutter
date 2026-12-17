@@ -4,6 +4,7 @@ import 'dart:math' show min;
 import 'package:flutter/material.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
 import 'package:aelf_flutter/utils/flutter_data_loader.dart';
+import 'package:aelf_flutter/utils/liturgical_colors.dart';
 import 'package:aelf_flutter/utils/theme_provider.dart';
 
 /// Drop-in replacement for [CalendarDatePicker] with the same
@@ -279,14 +280,18 @@ class _LiturgicalDatePickerState extends State<LiturgicalDatePicker> {
                 height: 10,
                 child: colorName == null
                     ? null
-                    : Container(
-                        key: ValueKey(
-                            'liturgical-dot-${date.toIso8601String()}'),
-                        decoration: BoxDecoration(
-                          color: liturgicalColors.resolve(colorName),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Colors.grey.shade400, width: 0.5),
+                    : Semantics(
+                        label:
+                            'Couleur liturgique : ${liturgicalColorLabel(colorName)}',
+                        child: Container(
+                          key: ValueKey(
+                              'liturgical-dot-${date.toIso8601String()}'),
+                          decoration: BoxDecoration(
+                            color: liturgicalColors.resolve(colorName),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: Colors.grey.shade400, width: 0.5),
+                          ),
                         ),
                       ),
               ),
@@ -305,6 +310,7 @@ class _LiturgicalDatePickerState extends State<LiturgicalDatePicker> {
             children: [
               IconButton(
                 icon: const Icon(Icons.chevron_left),
+                tooltip: 'Mois précédent',
                 onPressed: _canGoPrev ? () => _changeMonth(-1) : null,
               ),
               Expanded(
@@ -316,6 +322,7 @@ class _LiturgicalDatePickerState extends State<LiturgicalDatePicker> {
               ),
               IconButton(
                 icon: const Icon(Icons.chevron_right),
+                tooltip: 'Mois suivant',
                 onPressed: _canGoNext ? () => _changeMonth(1) : null,
               ),
             ],

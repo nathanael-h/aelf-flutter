@@ -24,6 +24,11 @@ class CanticleLanguageButton extends StatelessWidget {
 
     return LanguageTogglePill(
       active: canticleLanguage != CanticleLanguage.french,
+      semanticLabel: switch (canticleLanguage) {
+        CanticleLanguage.french => 'Cantique en français',
+        CanticleLanguage.latin => 'Cantique en latin',
+        CanticleLanguage.greek => 'Cantique en grec',
+      },
       onTap: () => context.read<LiturgyState>().cycleCanticleLanguage(),
       zoom: zoom,
     );

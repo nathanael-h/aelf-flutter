@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:offline_liturgy/offline_liturgy.dart';
+import 'package:aelf_flutter/utils/liturgical_colors.dart';
 import 'package:aelf_flutter/data/app_sections.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/states/liturgyState.dart';
@@ -49,6 +50,13 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
     'Fêtes',
     'Mém. obl.',
     'Mém. fac.',
+  ];
+  // What a screen reader says instead of the abbreviations above.
+  static const _depthFullLabels = [
+    'Solennités',
+    'Solennités et fêtes',
+    'Jusqu\'aux mémoires obligatoires',
+    'Jusqu\'aux mémoires facultatives',
   ];
   // prec 1-4 = solemnities, prec 5-8 = feasts, prec 10-11 = obligatory memorials, prec 12 = optional memorials.
   static const _depthMaxPrec = [4, 8, 11, 12];
@@ -503,13 +511,16 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
     );
   }
 
-  Widget _colorCircle(String colorStr) => Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          color: _liturgicalColor(colorStr),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.grey.shade400, width: 0.5),
+  Widget _colorCircle(String colorStr) => Semantics(
+        label: 'Couleur liturgique : ${liturgicalColorLabel(colorStr)}',
+        child: Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: _liturgicalColor(colorStr),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.grey.shade400, width: 0.5),
+          ),
         ),
       );
 
@@ -601,6 +612,7 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.chevron_left),
+                    tooltip: 'Année précédente',
                     onPressed: () => _changeYear(-1),
                   ),
                   Expanded(
@@ -612,13 +624,15 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.chevron_right),
+                    tooltip: 'Année suivante',
                     onPressed: () => _changeYear(1),
                   ),
                 ],
               ),
             ),
             // Sunday toggle
-            InkWell(
+            MergeSemantics(
+                child: InkWell(
               onTap: () => setState(() {
                 _showSundays = !_showSundays;
                 _invalidateRenderList();
@@ -641,7 +655,7 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
                   ],
                 ),
               ),
-            ),
+            )),
             // Depth slider
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -652,6 +666,8 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
                     min: 0,
                     max: 3,
                     divisions: 3,
+                    semanticFormatterCallback: (v) =>
+                        _depthFullLabels[v.round()],
                     onChanged: (v) => setState(() {
                       _depthIndex = v.round();
                       _invalidateRenderList();
@@ -667,17 +683,21 @@ class _LiturgicalCalendarViewState extends State<LiturgicalCalendarView> {
                           _depthIndex = i;
                           _invalidateRenderList();
                         }),
-                        child: Text(
-                          _depthShortLabels[i],
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 8,
-                            color: active
-                                ? activeColor
-                                : theme.colorScheme.onSurfaceVariant,
-                            fontWeight:
-                                i <= 1 ? FontWeight.w600 : FontWeight.normal,
-                            fontStyle:
-                                i == 3 ? FontStyle.italic : FontStyle.normal,
+                        child: Semantics(
+                          label: _depthFullLabels[i],
+                          excludeSemantics: true,
+                          child: Text(
+                            _depthShortLabels[i],
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 8,
+                              color: active
+                                  ? activeColor
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight:
+                                  i <= 1 ? FontWeight.w600 : FontWeight.normal,
+                              fontStyle:
+                                  i == 3 ? FontStyle.italic : FontStyle.normal,
+                            ),
                           ),
                         ),
                       );

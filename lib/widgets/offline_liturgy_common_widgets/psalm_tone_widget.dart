@@ -82,6 +82,7 @@ class _PsalmToneWidgetState extends State<PsalmToneWidget> {
           svg,
           width: _svgTargetWidth(svg, maxWidth),
           fit: BoxFit.contain,
+          semanticsLabel: 'Partition du ton psalmique',
         ),
       );
 

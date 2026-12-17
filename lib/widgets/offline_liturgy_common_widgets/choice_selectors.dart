@@ -158,46 +158,49 @@ class ChoiceRow extends StatelessWidget {
         color:
             selected ? markColor.withValues(alpha: 0.12) : Colors.transparent,
         borderRadius: radius,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(
-                  color: selected ? barColor ?? markColor : Colors.transparent,
-                  width: 3,
+        child: Semantics(
+            selected: selected,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onTap,
+              onLongPress: onLongPress,
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(
+                      color:
+                          selected ? barColor ?? markColor : Colors.transparent,
+                      width: 3,
+                    ),
+                  ),
+                ),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 10.0, vertical: 6.0 * zoom / 100),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (leading != null || showDot) ...[
+                      Padding(
+                        padding: EdgeInsets.only(top: 4.5 * zoom / 100),
+                        child: leading ??
+                            _LiturgicalDot(color: dotColor, zoom: zoom),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          buildRichLabelText(title, titleStyle),
+                          if (subtitle != null && subtitle!.isNotEmpty)
+                            buildRichLabelText(subtitle!, subtitleStyle),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            padding: EdgeInsets.symmetric(
-                horizontal: 10.0, vertical: 6.0 * zoom / 100),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (leading != null || showDot) ...[
-                  Padding(
-                    padding: EdgeInsets.only(top: 4.5 * zoom / 100),
-                    child:
-                        leading ?? _LiturgicalDot(color: dotColor, zoom: zoom),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildRichLabelText(title, titleStyle),
-                      if (subtitle != null && subtitle!.isNotEmpty)
-                        buildRichLabelText(subtitle!, subtitleStyle),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+            )),
       ),
     );
   }
@@ -316,33 +319,39 @@ class SegmentedChoice extends StatelessWidget {
                             color: i == selectedIndex
                                 ? selectedColor
                                 : Colors.transparent,
-                            child: InkWell(
-                              onTap: onSelected == null || i == selectedIndex
-                                  ? null
-                                  : () => onSelected!(i),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 6.0,
-                                    vertical: 4.0 * zoom / 100),
-                                child: Center(
-                                  child: Text(
-                                    label,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 11.5 * zoom / 100,
-                                      fontWeight: i == selectedIndex
-                                          ? FontWeight.w600
-                                          : FontWeight.normal,
-                                      color: i == selectedIndex
-                                          ? selectedTextColor
-                                          : colorScheme.onSurface.withValues(
-                                              alpha:
-                                                  onSelected == null ? 0.4 : 1),
+                            child: Semantics(
+                                button: true,
+                                selected: i == selectedIndex,
+                                child: InkWell(
+                                  onTap:
+                                      onSelected == null || i == selectedIndex
+                                          ? null
+                                          : () => onSelected!(i),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 6.0,
+                                        vertical: 4.0 * zoom / 100),
+                                    child: Center(
+                                      child: Text(
+                                        label,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 11.5 * zoom / 100,
+                                          fontWeight: i == selectedIndex
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
+                                          color: i == selectedIndex
+                                              ? selectedTextColor
+                                              : colorScheme.onSurface
+                                                  .withValues(
+                                                      alpha: onSelected == null
+                                                          ? 0.4
+                                                          : 1),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            ),
+                                )),
                           ),
                         ),
                       ],

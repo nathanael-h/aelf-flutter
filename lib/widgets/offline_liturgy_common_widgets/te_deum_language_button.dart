@@ -19,6 +19,7 @@ class TeDeumLanguageButton extends StatelessWidget {
 
     return LanguageTogglePill(
       active: active,
+      semanticLabel: active ? 'Te Deum en latin' : 'Te Deum en français',
       onTap: () => context.read<LiturgyState>().toggleTeDeumLatin(),
       zoom: zoom,
     );

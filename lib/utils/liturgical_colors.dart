@@ -1,5 +1,19 @@
 import 'package:flutter/material.dart';
 
+/// French name of a liturgical colour, for screen readers: [colorName] may be
+/// French (online API) or English (offline_liturgy). Empty when unknown.
+String liturgicalColorLabel(String? colorName) =>
+    switch (colorName?.toLowerCase()) {
+      'white' || 'blanc' => 'blanc',
+      'red' || 'rouge' => 'rouge',
+      'green' || 'vert' => 'vert',
+      'violet' || 'purple' => 'violet',
+      'rose' || 'pink' => 'rose',
+      'gold' || 'yellow' || 'or' => 'or',
+      'black' || 'noir' => 'noir',
+      _ => '',
+    };
+
 Color getLiturgicalColor(String? colorName) {
   if (colorName == null) return Colors.grey;
   switch (colorName.toLowerCase()) {

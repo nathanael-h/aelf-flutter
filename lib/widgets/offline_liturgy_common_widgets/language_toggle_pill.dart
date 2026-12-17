@@ -12,9 +12,13 @@ class LanguageTogglePill extends StatelessWidget {
   final double zoom;
   final bool showHebrew;
 
+  /// What a screen reader announces: the language currently shown.
+  final String semanticLabel;
+
   const LanguageTogglePill({
     super.key,
     required this.active,
+    required this.semanticLabel,
     required this.onTap,
     this.zoom = 100,
     this.showHebrew = false,
@@ -25,32 +29,38 @@ class LanguageTogglePill extends StatelessWidget {
     final color = Theme.of(context).colorScheme.secondary;
     final radius = BorderRadius.circular(999);
 
-    return Material(
-      color: color.withValues(alpha: active ? 0.14 : 0.07),
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 6 * zoom / 100,
-            vertical: 2 * zoom / 100,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LanguageToggleIcon(
-                active: active,
-                color: color,
-                zoom: zoom,
-                showHebrew: showHebrew,
+    return Semantics(
+        button: true,
+        label: semanticLabel,
+        child: Material(
+          color: color.withValues(alpha: active ? 0.14 : 0.07),
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: 6 * zoom / 100,
+                vertical: 2 * zoom / 100,
               ),
-              SizedBox(width: 2 * zoom / 100),
-              Icon(Icons.sync, size: 11 * zoom / 100, color: color),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // The glyphs ("Aα") are not words: semanticLabel says it instead.
+                  ExcludeSemantics(
+                    child: LanguageToggleIcon(
+                      active: active,
+                      color: color,
+                      zoom: zoom,
+                      showHebrew: showHebrew,
+                    ),
+                  ),
+                  SizedBox(width: 2 * zoom / 100),
+                  Icon(Icons.sync, size: 11 * zoom / 100, color: color),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }

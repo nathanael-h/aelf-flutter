@@ -67,6 +67,11 @@ void main() {
                 onPrecedenceOverridden: onPrecedenceOverridden,
               ));
       expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
+      // The tick is an icon: a screen reader needs the state said too
+      final handle = tester.ensureSemantics();
+      expect(tester.getSemantics(find.text('Solennité locale')),
+          isSemantics(hasCheckedState: true, isChecked: false));
+      handle.dispose();
       await tester.tap(find.text('Solennité locale'));
       expect(calls, [('luke', 4)]);
     });
@@ -83,6 +88,10 @@ void main() {
               ),
           state: LocalSolemnitiesState()..raise(celebration('luke', 7)));
       expect(find.byIcon(Icons.check_box), findsOneWidget);
+      final handle = tester.ensureSemantics();
+      expect(tester.getSemantics(find.text('Solennité locale')),
+          isSemantics(hasCheckedState: true, isChecked: true));
+      handle.dispose();
       await tester.tap(find.text('Solennité locale'));
       expect(calls, [('luke', null)]);
     });

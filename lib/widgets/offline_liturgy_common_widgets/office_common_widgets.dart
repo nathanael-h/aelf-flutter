@@ -442,33 +442,36 @@ class LocalSolemnityButton extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: Padding(
           padding: const EdgeInsets.only(right: 16.0),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(4),
-            onTap: () => toggleLocalSolemnity(
-                context, selectedKey, celebration, onPrecedenceOverridden),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isSolemnity
-                        ? Icons.check_box
-                        : Icons.check_box_outline_blank,
-                    size: 18 * zoom / 100,
-                    color: accent,
+          child: Semantics(
+              checked: isSolemnity,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => toggleLocalSolemnity(
+                    context, selectedKey, celebration, onPrecedenceOverridden),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isSolemnity
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        size: 18 * zoom / 100,
+                        color: accent,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Solennité locale',
+                          style: TextStyle(fontSize: 13.0 * zoom / 100),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Solennité locale',
-                      style: TextStyle(fontSize: 13.0 * zoom / 100),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                ),
+              )),
         ),
       ),
     );

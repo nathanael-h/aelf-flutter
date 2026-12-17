@@ -170,6 +170,7 @@ Future<void> showLocationSelector(
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.close),
+                  tooltip: 'Fermer',
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
