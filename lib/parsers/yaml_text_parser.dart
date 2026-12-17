@@ -2,6 +2,7 @@ import 'package:aelf_flutter/app_screens/liturgy_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
+import 'package:aelf_flutter/utils/bible_reference_fetcher.dart';
 import 'package:aelf_flutter/utils/theme_provider.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart';
 
@@ -14,13 +15,59 @@ class YamlTextSegment {
   /// The opening letter of a reading, drawn red and larger.
   final bool isInitial;
 
+  /// A biblical reference written `((Jr 4, 4))` after a quotation: [text]
+  /// holds the reference alone, drawn as a small Bible icon opening it.
+  final bool isReference;
+
   YamlTextSegment({
     required this.text,
     this.isItalic = false,
     this.isRubric = false,
     this.isSuperscript = false,
     this.isInitial = false,
+    this.isReference = false,
   });
+}
+
+/// The verses a text has already given a reference for, so that a quotation
+/// repeated or continued further down does not get its icon again.
+class _CitedVerses {
+  static final RegExp _referenceRegExp =
+      RegExp(r'^(\S+)\s+(\d+[A-Za-z]?),\s*(.+)$');
+  static final RegExp _versesRegExp = RegExp(r'^(\d+)[a-z]?(?:-(\d+)[a-z]?)?$');
+
+  final Map<String, Set<int>> _byChapter = {};
+  final Set<String> _unparsed = {};
+
+  /// Records [reference]; false when every verse it names was already cited
+  /// in this text. A reference in an unknown notation is only compared
+  /// letter for letter.
+  bool addsVerse(String reference) {
+    final verses = _versesOf(reference);
+    if (verses == null) return _unparsed.add(reference);
+    return verses.$2.fold<bool>(
+        false,
+        (added, verse) =>
+            (_byChapter[verses.$1] ??= <int>{}).add(verse) || added);
+  }
+
+  /// The chapter ("Ez 34") and verse numbers of e.g. "Ez 34, 13-14.16".
+  static (String, Set<int>)? _versesOf(String reference) {
+    final match = _referenceRegExp.firstMatch(reference.trim());
+    if (match == null) return null;
+    final verses = <int>{};
+    for (final part in match.group(3)!.split(RegExp(r'[.;]'))) {
+      final range = _versesRegExp.firstMatch(part.trim());
+      if (range == null) return null;
+      final first = int.parse(range.group(1)!);
+      final last = int.parse(range.group(2) ?? range.group(1)!);
+      if (last < first || last - first > 200) return null;
+      for (var verse = first; verse <= last; verse++) {
+        verses.add(verse);
+      }
+    }
+    return ('${match.group(1)} ${match.group(2)}', verses);
+  }
 }
 
 class YamlTextLine {
@@ -43,8 +90,13 @@ class YamlTextParagraph {
 
 class YamlTextParser {
   static final RegExp _paragraphRegExp = RegExp(r'\n\s*\n');
-  static final RegExp _lineRegExp =
-      RegExp(r'(§R)|(§E)|(%)|(\^([a-zA-Z0-9éèêâàîïôûù]+))|([^%^§]+)');
+  // A biblical reference `((Jr 4, 4))`, with the space that sets it apart
+  // from the quotation it follows.
+  static const String _referencePattern = r'\s*\(\(([^()]+)\)\)';
+  static final RegExp _lineRegExp = RegExp(r'(§R)|(§E)|(%)|'
+      r'(\^([a-zA-Z0-9éèêâàîïôûù]+))|'
+      '($_referencePattern)|'
+      '((?:(?!$_referencePattern)[^%^§])+)');
 
   // Liturgical marks rendered through the LiturgicalSymbols font. R/ and V/
   // are pre-substituted to these codepoints by _applyTypography; a number
@@ -116,7 +168,8 @@ class YamlTextParser {
       for (var l = 0; l < lines.length; l++) {
         final segments = lines[l].segments;
         final visible = segments
-            .where((s) => !s.isSuperscript && s.text.trim().isNotEmpty)
+            .where((s) =>
+                !s.isSuperscript && !s.isReference && s.text.trim().isNotEmpty)
             .toList();
         if (visible.isEmpty) continue;
         if (segments.any((s) => s.isRubric)) continue;
@@ -156,7 +209,9 @@ class YamlTextParser {
     final segments = line.segments;
     for (var i = 0; i < segments.length; i++) {
       final segment = segments[i];
-      if (segment.isRubric || segment.isSuperscript) continue;
+      if (segment.isRubric || segment.isSuperscript || segment.isReference) {
+        continue;
+      }
       if (skipItalic && segment.isItalic) continue;
       final match = _letterRegex.firstMatch(segment.text);
       if (match == null) continue;
@@ -186,15 +241,18 @@ class YamlTextParser {
       {bool inTextSymbol = false}) {
     if (content.isEmpty) return [];
 
+    // Shared by the whole text: a reference is given once per verse quoted.
+    final citedVerses = _CitedVerses();
     return content
         .split(_paragraphRegExp)
         .where((p) => p.trim().isNotEmpty)
         .map((p) => YamlTextParagraph(
-            lines: _parseParagraph(p, inTextSymbol: inTextSymbol)))
+            lines: _parseParagraph(p, citedVerses, inTextSymbol: inTextSymbol)))
         .toList();
   }
 
-  static List<YamlTextLine> _parseParagraph(String paragraphText,
+  static List<YamlTextLine> _parseParagraph(
+      String paragraphText, _CitedVerses citedVerses,
       {bool inTextSymbol = false}) {
     String processed = _applyTypography(paragraphText)
         .replaceAll('[rubric]', '§R')
@@ -241,7 +299,12 @@ class YamlTextParser {
             isRubric: isCurrentlyRubric,
           ));
         } else if (match.group(6) != null) {
-          String text = match.group(6)!;
+          final reference = match.group(7)!.trim();
+          if (citedVerses.addsVerse(reference)) {
+            segments.add(YamlTextSegment(text: reference, isReference: true));
+          }
+        } else if (match.group(8) != null) {
+          String text = match.group(8)!;
           if (text.isNotEmpty) {
             segments.add(YamlTextSegment(
               text: text,
@@ -340,6 +403,11 @@ class YamlTextWidget extends StatelessWidget {
 
     for (int i = 0; i < line.segments.length; i++) {
       final segment = line.segments[i];
+
+      if (segment.isReference) {
+        spans.add(_buildReferenceSpan(segment.text, baseStyle, redColor));
+        continue;
+      }
 
       if (i + 1 < line.segments.length && line.segments[i + 1].isSuperscript) {
         final nextSegment = line.segments[i + 1];
@@ -512,6 +580,32 @@ class YamlTextWidget extends StatelessWidget {
       }
     }
     return TextSpan(children: subSpans);
+  }
+
+  /// The small Bible icon standing for a quotation's [reference]: a tap
+  /// opens it in the Bible, a long press (or the pointer) names it.
+  InlineSpan _buildReferenceSpan(
+      String reference, TextStyle baseStyle, Color redColor) {
+    final fontSize = baseStyle.fontSize ?? 16.0;
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Builder(
+        builder: (context) => Tooltip(
+          message: reference,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => refButtonPressed(reference, context),
+            child: Padding(
+              padding: EdgeInsets.only(left: fontSize * 0.2),
+              child: Icon(Icons.menu_book,
+                  size: fontSize * 0.8,
+                  color: redColor,
+                  semanticLabel: reference),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   InlineSpan _buildSuperscriptSpan(
