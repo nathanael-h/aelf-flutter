@@ -22,7 +22,6 @@ class BibleDbSqfProvider {
       bool exists = File(path).existsSync();
       if (!exists) {
         // Should happen only the first time you launch your application
-        print("Creating new copy from asset");
         // Make sure the parent directory exists
         try {
           await Directory(dirname(path)).create(recursive: true);
@@ -38,9 +37,7 @@ class BibleDbSqfProvider {
         // Write and flush the bytes written
         await File(path).writeAsBytes(bytes, flush: true);
       } else {}
-      print('SQLite3.open Bible db');
       db = await databaseFactory.openDatabase(path);
-      print('Bible db = ${db.hashCode}');
     }
   }
 

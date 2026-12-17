@@ -65,15 +65,9 @@ class BibleDbHelper {
 
   // search verses with keyword
   Future<List<Verse>?> searchVerses(String keywords, int order) async {
-    final stopwatch = Stopwatch()..start();
-    print('Called searchVerses');
-    print('keywords : $keywords');
-    print('order : $order');
     keywords = removeDiacritics(keywords);
-    print('keywords, normalized : $keywords');
     keywords =
         keywords.replaceAll(RegExp(r'[^\p{L}\p{M} ]+', unicode: true), '');
-    print('keywords, sanitized : $keywords');
     sqf.Database? dbSqf = BibleDbSqfProvider.instance.getDatabase();
     if (keywords == "" || keywords.length < 3) {
       return null;
@@ -125,28 +119,13 @@ class BibleDbHelper {
 
         // ignore: prefer_interpolation_to_compose_strings
         paramAll = "'" + param1 + '" OR NEAR' + param2 + " OR " + param3 + "'";
-        print("parameters = $paramAll");
 
-        print("Raw query:");
-        print(
-            """SELECT book, chapter, title, rank, '' AS skipped, snippet(search, -1, '<b>', '</b>', '...', 32) AS snippet
-          FROM search 
-          WHERE text MATCH $paramAll 
-          ORDER BY ${orders[order]}
-          LIMIT 50;""");
-
-        print(
-            "Time since searchVerse() start: ${stopwatch.elapsedMicroseconds}");
-        print("Execute query...");
         List<Map> resultSet = await dbSqf!.rawQuery(
             """SELECT book, chapter, title, rank, '' AS skipped, snippet(search, -1, '<b>', '</b>', '...', 32) AS snippet
           FROM search 
           WHERE text MATCH $paramAll 
           ORDER BY ${orders[order]}
           LIMIT 50;""", []);
-        print(
-            "Time since searchVerse() start: ${stopwatch.elapsedMicroseconds}");
-        print("Process results");
 
         //"SELECT * FROM verses WHERE book LIKE ? ",
         //[keyword]);
@@ -162,9 +141,6 @@ class BibleDbHelper {
           ));
         }
 
-        print(
-            "Time since searchVerse() start: ${stopwatch.elapsedMicroseconds}");
-        print("Return results");
         return output;
       }
     }

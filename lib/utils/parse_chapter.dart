@@ -4,6 +4,8 @@ MIT, 2013-2018 Jean-Tiare Le Bigot <jt@yadutaf.fr>
 AGPL license does not apply to this file
 */
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 // main function can be used the run the parser with `dart run` to debug it
 //  main() {
 //   //
@@ -48,7 +50,8 @@ String parse_reference(String reference) {
             state = '"chapter_end"';
             break;
           default:
-            print("Failed to parse reference: invalid separator '$separator'");
+            debugPrint(
+                "Failed to parse reference: invalid separator '$separator'");
             reference = "";
             break;
         }
@@ -94,7 +97,8 @@ String parse_reference(String reference) {
             state = '"chapter_end"';
             break;
           default:
-            print("Failed to parse reference: invalid separator '$separator'");
+            debugPrint(
+                "Failed to parse reference: invalid separator '$separator'");
             reference = "";
             break;
         }
@@ -126,7 +130,8 @@ String parse_reference(String reference) {
             state = '"chapter_start"';
             break;
           default:
-            print("Failed to parse reference: invalid separator '$separator'");
+            debugPrint(
+                "Failed to parse reference: invalid separator '$separator'");
             reference = "";
             break;
         }
@@ -161,7 +166,8 @@ String parse_reference(String reference) {
             state = '"chapter_start"';
             break;
           default:
-            print("Failed to parse reference: invalid separator '$separator'");
+            debugPrint(
+                "Failed to parse reference: invalid separator '$separator'");
             reference = "";
             break;
         }
@@ -169,13 +175,12 @@ String parse_reference(String reference) {
 
       // Invalid state
       default:
-        print("Failed to parse reference: invalid state '$state'");
+        debugPrint("Failed to parse reference: invalid state '$state'");
         reference = "";
         break;
     }
   }
 
   // All done
-  print(ranges);
   return ranges.toString();
 }

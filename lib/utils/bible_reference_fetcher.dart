@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:aelf_flutter/utils/text_management.dart';
 
 void refButtonPressed(String references_element, BuildContext context) {
-  print("references_element : $references_element");
-
   // The following part is derived from
   // https://github.com/HackMyChurch/aelf-dailyreadings/blob/5d59e8d7e5a7077b916971615e9c52013ebf8077/app/src/main/assets/js/lecture.js
   // which is available under the MIT licence
@@ -27,7 +25,7 @@ void refButtonPressed(String references_element, BuildContext context) {
   Iterable<RegExpMatch> reference_parts =
       reference_extractor.allMatches(reference_full_string);
   if (reference_parts.isEmpty) {
-    print("reference_parts is empty");
+    debugPrint("reference_parts is empty");
     return null;
   }
 
@@ -71,12 +69,7 @@ void refButtonPressed(String references_element, BuildContext context) {
   String comma = matches.first[4] ?? "";
   String rest = matches.first[5] ?? "";
 
-  // Build the link
   String verses = chapter.toUpperCase() + comma + rest;
-  print("verses = $verses");
-  String link =
-      "https://www.aelf.org/bible/$book_number$book_name/$chapter?reference=$verses";
-  print("link = $link");
 
   //   -- -----------------
   // | End of the MIT code |

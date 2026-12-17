@@ -56,7 +56,6 @@ class ExtractArgumentsScreenState extends State<ExtractArgumentsScreen> {
     if (!found) {
       bibleChapterId = 0;
     }
-    print('bibleChapterId = $bibleChapterId');
     return bibleChapterId;
   }
 
@@ -64,7 +63,6 @@ class ExtractArgumentsScreenState extends State<ExtractArgumentsScreen> {
     BibleDbHelper.instance.getChapterNumber(string).then((value) {
       setState(() {
         chNbr = value;
-        print('chNbr = $chNbr');
       });
     });
   }

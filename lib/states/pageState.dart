@@ -8,10 +8,6 @@ class PageState extends ChangeNotifier {
   String title = "Titre";
   int activeAppSection = 1;
 
-  PageState() {
-    print("PageState init 1");
-  }
-
   void changeSearchButtonVisibility(bool Bool) {
     log("changeSearchButtonVisibility to $Bool");
     searchVisible = Bool;

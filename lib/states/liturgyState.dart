@@ -176,7 +176,6 @@ class LiturgyState extends ChangeNotifier {
   /// (see main()); the offline liturgy unless the legacy mode is enabled.
   LiturgyState({this.localSolemnities, bool offlineLiturgyEnabled = true})
       : liturgyType = offlineLiturgyEnabled ? 'offline_mass' : 'messes' {
-    print("LiturgyState init 1");
     localSolemnities?.addListener(_onLocalSolemnitiesChanged);
     _liturgyData = LiturgyData.loadFromDataLoader(FlutterDataLoader());
     // FIXME: both initRegion() and initImprecatoryVerses() call updateLiturgy()
@@ -930,13 +929,13 @@ class LiturgyState extends ChangeNotifier {
             final File file = File('/sys/devices/virtual/dmi/id/sys_vendor');
             manufacturer = file.readAsLinesSync()[0];
           } catch (e) {
-            print("Couldn't read file /sys/devices/virtual/dmi/id/sys_vendor");
+            debugPrint("Couldn't read file /sys/devices/virtual/dmi/id/sys_vendor");
           }
           try {
             final File file = File('/sys/devices/virtual/dmi/id/product_name');
             model = file.readAsLinesSync()[0];
           } catch (e) {
-            print(
+            debugPrint(
                 "Couldn't read file /sys/devices/virtual/dmi/id/product_name");
           }
           // See linuxOsVersion: BUILD_ID is absent on Debian-family systems.
@@ -972,7 +971,6 @@ class LiturgyState extends ChangeNotifier {
     userAgent += "$model; ";
     userAgent += "$os ";
     userAgent += osVersion;
-    print('userAgent = $userAgent');
   }
 
   /// Whether the device reports a usable connection.
@@ -1015,17 +1013,14 @@ class LiturgyState extends ChangeNotifier {
   }
 
   Future<Map?> _getAELFLiturgy(String type, String date, String region) async {
-    print('$date $type $region');
     // rep - server or db response
     Liturgy? rep = await liturgyDbHelper.getRow(date, type, region);
 
     if (rep != null) {
       Map? obj = json.decode(rep.content!);
       //_displayAelfLiturgy(obj);
-      print("db yes");
       return obj;
     } else {
-      print("db no");
       //check internet connection
       if (await _hasNetwork()) {
         return _getAELFLiturgyOnWeb(type, date, region);
@@ -1086,7 +1081,6 @@ class LiturgyState extends ChangeNotifier {
 
   Future<Map<String, ComplineDefinition>> gotOfflineComplines(
       String type, DateTime dateTime, String region) async {
-    print("getNewOfflineCompline called for $type, $dateTime, $region");
 
     // Create Flutter DataLoader
     final dataLoader = FlutterDataLoader();
@@ -1121,7 +1115,6 @@ class LiturgyState extends ChangeNotifier {
 
   Future<Map<String, CelebrationContext>> getOfflineMorning(
       DateTime dateTime, String region) async {
-    print("getOfflineMorning called for $dateTime, $region");
 
     // Create Flutter DataLoader
     final dataLoader = FlutterDataLoader();
@@ -1138,7 +1131,6 @@ class LiturgyState extends ChangeNotifier {
 
   Future<Map<String, CelebrationContext>> getOfflineReadings(
       DateTime dateTime, String region) async {
-    print("getOfflineReadings called for $dateTime, $region");
 
     // Create Flutter DataLoader
     final dataLoader = FlutterDataLoader();
@@ -1155,7 +1147,6 @@ class LiturgyState extends ChangeNotifier {
 
   Future<Map<String, CelebrationContext>> getOfflineMiddleOfDay(
       DateTime dateTime, String region) async {
-    print("getOfflineMiddleOfDay called for $dateTime, $region");
 
     final dataLoader = FlutterDataLoader();
     await _ensureCalendar(dateTime, region);
@@ -1173,7 +1164,6 @@ class LiturgyState extends ChangeNotifier {
         Map<String, CelebrationContext> vespers,
         Map<String, CelebrationContext> eveCandidates,
       })> getOfflineVespers(DateTime dateTime, String region) async {
-    print("getOfflineVespers called for $dateTime, $region");
 
     // Create Flutter DataLoader
     final dataLoader = FlutterDataLoader();
@@ -1198,7 +1188,6 @@ class LiturgyState extends ChangeNotifier {
 
   Future<Map<String, CelebrationContext>> getOfflineMass(
       DateTime dateTime, String region) async {
-    print("getOfflineMass called for $dateTime, $region");
 
     // Create Flutter DataLoader
     final dataLoader = FlutterDataLoader();
@@ -1223,7 +1212,6 @@ class LiturgyState extends ChangeNotifier {
     // TODO: move this http client upper, so that it would be used for bulk downloads.
     final httpClient = HttpClient();
     httpClient.userAgent = userAgent;
-    print('downloading: $uri');
     final request = await httpClient.getUrl(
       uri,
     );
@@ -1255,7 +1243,6 @@ class LiturgyState extends ChangeNotifier {
   /// package and nothing is downloaded; the online days saved before expire
   /// by themselves.
   void autoSaveLiturgy() async {
-    print("auto save");
     if (!await getFeatureOfflineLiturgy()) _downloadOnlineDays();
     // Despite its name, deleteBibleDbBeforeDays empties the saved liturgy days.
     String deleteDate = getDifferedDateSub(nbDaysSavedBefore);
@@ -1273,7 +1260,7 @@ class LiturgyState extends ChangeNotifier {
             // get content from aelf server
             _getAELFLiturgyOnWeb(type, saveDate, region).then((content) {
               if (content.toString().contains("erreur_technique")) {
-                print(
+                debugPrint(
                     "_getAELFLiturgyOnWeb: $content, $saveDate, $type, $region");
               } else {
                 // save liturgy
@@ -1283,7 +1270,7 @@ class LiturgyState extends ChangeNotifier {
               // A background download ahead: a network error (api.aelf.org
               // resets some of these parallel requests) only skips this
               // office, which is fetched when opened or at the next auto save.
-              print("_downloadOnlineDays: $saveDate, $type, $region: $error");
+              debugPrint("_downloadOnlineDays: $saveDate, $type, $region: $error");
             });
           }
         });
@@ -1312,7 +1299,6 @@ class LiturgyState extends ChangeNotifier {
     );
     liturgyDbHelper.insert(element);
     // ignore: prefer_interpolation_to_compose_strings
-    print("saved " + date + ' ' + type + ' ' + region);
   }
 
   /// Builds a full calendar for the liturgical year ending in [year].

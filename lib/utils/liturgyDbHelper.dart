@@ -3,6 +3,7 @@
 import 'dart:developer';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
@@ -50,7 +51,7 @@ class LiturgyDbHelper {
 
   // SQL code to create the database table
   Future _onCreate(Database db, int version) async {
-    print("create table $table .....");
+    debugPrint("create table $table .....");
     await db.execute('''
           CREATE TABLE IF NOT EXISTS $table (
             $columnDate NUMERIC NOT NULL,
@@ -66,7 +67,7 @@ class LiturgyDbHelper {
   // We just have to drop tables, and add the *region* column
   Future _updateTableLiturgyV1toV2(Database db, int oldVersion) async {
     if (oldVersion == 1) {
-      print('migrate $table from v1 to v2');
+      debugPrint('migrate $table from v1 to v2');
       await db.execute('DROP TABLE IF EXISTS $table');
       _onCreate(db, 2);
     }
@@ -76,7 +77,7 @@ class LiturgyDbHelper {
   // We just have to drop tables, because we save the Json content with one upper level
   Future _updateTableLiturgyV2toV3(Database db, int oldVersion) async {
     if (oldVersion == 2) {
-      print('migrate $table from v2 to v3');
+      debugPrint('migrate $table from v2 to v3');
       await db.execute('DROP TABLE IF EXISTS $table');
       _onCreate(db, 3);
     }
@@ -87,7 +88,7 @@ class LiturgyDbHelper {
   // so we need to remove cached 'information' data
   Future _updateTableLiturgyV3toV4(Database db, int oldVersion) async {
     if (oldVersion == 3) {
-      print('migrate $table from v3 to v4');
+      debugPrint('migrate $table from v3 to v4');
       await db.execute("DELETE FROM $table WHERE type = 'informations'");
       _onCreate(db, 4);
     }
@@ -104,17 +105,6 @@ class LiturgyDbHelper {
       log("error in liturgy saver: ", error: e);
     }
     return null;
-  }
-
-  // display All of the rows are returned as a list of maps, where each map is (used for debug)
-  void getAllLiturgy() async {
-    Database db = (await instance.database)!;
-    List<dynamic> allRows = await db.query(table);
-    print('query all rows:');
-    for (var row in allRows) {
-      // ignore: prefer_interpolation_to_compose_strings
-      print("db : " + row["date"] + " " + row["type"]);
-    }
   }
 
   // get row by date and type and region

@@ -110,7 +110,7 @@ class BibleSearchScreenState extends State<BibleSearchScreen> {
                 future: searchVersesFuture,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
-                    print('snapshot.haserror ');
+                    debugPrint('snapshot.haserror ');
                     return Center(
                       child: Text("Erreur: ${snapshot.error.toString()}"),
                     );
@@ -167,7 +167,6 @@ class BibleSearchScreenState extends State<BibleSearchScreen> {
                                 }),
                             isThreeLine: false,
                             onTap: () {
-                              print('Go to selected verse in Bible');
                               Navigator.push(
                                   context,
                                   MaterialPageRoute(
