@@ -70,7 +70,7 @@ class BibleListsScreenState extends State<BibleListsScreen> {
     SectionItem("Livres poétiques et sapientiaux"),
     BookItem("Livre de Job", "Jb", 42),
     BookItem("Livre des Proverbes", "Pr", 31),
-    BookItem("Livre de l’Écclésiaste (ou Qohèlet)", "Qo", 12),
+    BookItem("Livre de l’Ecclésiaste (ou Qohèlet)", "Qo", 12),
     BookItem("Cantique des Cantiques", "Ct", 8),
     BookItem("Livre de la Sagesse", "Sg", 19),
     BookItem("Livre de Ben Sira (ou Ecclésiastique)", "Si", 52),
