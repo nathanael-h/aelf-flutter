@@ -796,14 +796,14 @@ class HymnsTabWidget extends StatelessWidget {
     if (hymns.isEmpty) {
       if (footer == null || shrinkWrap) {
         return Center(
-          child: Text(emptyMessage ?? 'No hymn available'),
+          child: Text(emptyMessage ?? 'Aucune hymne disponible'),
         );
       }
       final zoom = context.watch<CurrentZoom>().value;
       return ReadingListView(
         padding: tabScrollPadding(zoom, shrinkWrap: shrinkWrap),
         children: [
-          Center(child: Text(emptyMessage ?? 'No hymn available')),
+          Center(child: Text(emptyMessage ?? 'Aucune hymne disponible')),
           footer!,
         ],
       );

@@ -39,7 +39,7 @@ class HymnSelectorWithTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (hymns.isEmpty) {
-      return const Center(child: Text('No hymns available'));
+      return const Center(child: Text('Aucune hymne disponible'));
     }
 
     // Defensive, like ReadingChoiceSelector's own clamp: the hymn list can
