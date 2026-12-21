@@ -89,6 +89,11 @@ The load-bearing ones:
   `parsers/yaml_text_parser_test.dart`), including a real `pw.Document.save()`
   round-trip so an unencodable glyph (e.g. a font that can't render the
   curly apostrophe) fails the test instead of only surfacing on a device.
+  The `((Jr 4, 4))` biblical references of the patristic readings are
+  covered on both sides: `parsers/yaml_text_parser_test.dart` pins that a
+  reference becomes one Bible icon per verse quoted in a text (a repeated or
+  already-covered reference is dropped), `yaml_text_pdf_test.dart` that the
+  PDF prints it in parentheses.
   `office_pdf_widgets_test.dart` checks the A/ antiphon marker rules
   (`pdfAntiphonsFrame`/`pdfEvangelicAntiphonsFrame`) against
   `AntiphonWidget`/`evangelic_canticle_display.dart`'s own marker logic
