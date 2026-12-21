@@ -812,6 +812,11 @@ class _OrationTab extends StatelessWidget {
             useSymbolColumn: true,
           ),
         ),
+        if (vespersData.note != null)
+          LiturgyRow(
+            left: LiturgyRowLeft.none,
+            builder: (context, zoom) => YamlTextFromString(vespersData.note!),
+          ),
         if (!shrinkWrap) const OfficeFooterWidget(),
       ],
     );
