@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/utils/theme_provider.dart';
 import 'package:aelf_flutter/widgets/offline_liturgy_common_widgets/antiphon_marker_icon.dart';
+import 'package:aelf_flutter/widgets/reading_margin.dart';
 
 class YamlTextSegment {
   final String text;
@@ -310,6 +311,7 @@ class YamlTextWidget extends StatelessWidget {
         : rawBaseStyle.copyWith(
             fontSize: (rawBaseStyle.fontSize ?? 16.0) - 1.0);
 
+    final indentScale = indentScaleForWidth(MediaQuery.sizeOf(context).width);
     final hasAnyLeadingSymbol =
         paragraphs.any((p) => p.lines.any((l) => l.leadingSymbol != null));
     return Column(
@@ -325,7 +327,7 @@ class YamlTextWidget extends StatelessWidget {
               children: paragraphs[i]
                   .lines
                   .map((l) => _buildLine(l, baseStyle, effectiveRed, classic,
-                      useSymbolColumn || hasAnyLeadingSymbol))
+                      useSymbolColumn || hasAnyLeadingSymbol, indentScale))
                   .toList(),
             ),
           ),
@@ -335,7 +337,7 @@ class YamlTextWidget extends StatelessWidget {
 
   Widget _buildLine(
       YamlTextLine line, TextStyle baseStyle, Color redColor, bool classic,
-      [bool effectiveSymbolColumn = false]) {
+      [bool effectiveSymbolColumn = false, double indentScale = 1.0]) {
     final spans = <InlineSpan>[];
 
     for (int i = 0; i < line.segments.length; i++) {
@@ -383,6 +385,7 @@ class YamlTextWidget extends StatelessWidget {
       padding: EdgeInsets.only(
           left: (baseStyle.fontSize ?? 16.0) *
               rightIndentMultiplier *
+              indentScale *
               line.indentLevel),
       child: Text.rich(
         TextSpan(children: spans),

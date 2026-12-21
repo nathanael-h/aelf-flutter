@@ -25,3 +25,15 @@ double officeSideMargin(BuildContext context) {
       context.select<LiturgyState, bool>((s) => s.isFullScreen);
   return isFullScreen ? readingSideMargin(MediaQuery.sizeOf(context).width) : 0;
 }
+
+/// Width up to which indents get their smallest scale (phones).
+const double _phoneIndentWidth = 400;
+
+/// Scale applied to the `>` indentation for a screen of [width]: half of the
+/// tablet indent on phones, growing linearly up to the full tablet indent at
+/// [_compactTextWidth], so rotating the device never makes it jump.
+double indentScaleForWidth(double width) => (0.5 +
+        0.5 *
+            (width - _phoneIndentWidth) /
+            (_compactTextWidth - _phoneIndentWidth))
+    .clamp(0.5, 1.0);

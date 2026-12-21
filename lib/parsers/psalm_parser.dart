@@ -6,6 +6,7 @@ import 'package:aelf_flutter/app_screens/liturgy_formatter.dart';
 import 'package:aelf_flutter/widgets/bible_verse_id.dart';
 import 'package:aelf_flutter/widgets/verse_id_placeholder.dart';
 import 'package:aelf_flutter/parsers/yaml_text_parser.dart';
+import 'package:aelf_flutter/widgets/reading_margin.dart';
 
 /// ============================================
 /// PSALM-SPECIFIC CONFIGURATION
@@ -168,6 +169,7 @@ class PsalmWidget extends StatelessWidget {
     final scale = zoom / 100;
     final classic = context.watch<ThemeNotifier>().classicDisplay;
     final paragraphSpacing = PsalmConfig.paragraphSpacing * scale;
+    final indentScale = indentScaleForWidth(MediaQuery.sizeOf(context).width);
 
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,7 +178,7 @@ class PsalmWidget extends StatelessWidget {
           padding: EdgeInsets.only(
             bottom: entry.key < paragraphs.length - 1 ? paragraphSpacing : 0,
           ),
-          child: _buildParagraph(entry.value, classic),
+          child: _buildParagraph(entry.value, classic, indentScale),
         );
       }).toList(),
     );
@@ -187,7 +189,8 @@ class PsalmWidget extends StatelessWidget {
         : Directionality(textDirection: direction, child: column);
   }
 
-  Widget _buildParagraph(PsalmParagraph paragraph, bool classic) {
+  Widget _buildParagraph(
+      PsalmParagraph paragraph, bool classic, double indentScale) {
     final List<Widget> lineWidgets = [];
 
     for (var verse in paragraph.verses) {
@@ -213,7 +216,7 @@ class PsalmWidget extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(end: 15),
-                  child: _buildLineText(verse.lines[i], classic),
+                  child: _buildLineText(verse.lines[i], classic, indentScale),
                 ),
               ),
             ],
@@ -227,7 +230,7 @@ class PsalmWidget extends StatelessWidget {
 
   static const _omissionMarker = r'\[\d+(?:–\d+)?\]';
 
-  Widget _buildLineText(TextLine line, bool classic) {
+  Widget _buildLineText(TextLine line, bool classic, double indentScale) {
     final spans = <InlineSpan>[];
     final baseStyle = verseStyle ??
         const TextStyle(
@@ -319,8 +322,10 @@ class PsalmWidget extends StatelessWidget {
       ),
     );
     if (line.indentLevel > 0) {
-      final indent =
-          (baseStyle.fontSize ?? PsalmConfig.textSize) * 1.5 * line.indentLevel;
+      final indent = (baseStyle.fontSize ?? PsalmConfig.textSize) *
+          1.5 *
+          indentScale *
+          line.indentLevel;
       widget = Padding(
           padding: EdgeInsetsDirectional.only(start: indent), child: widget);
     }
