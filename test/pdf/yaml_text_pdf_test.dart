@@ -57,4 +57,29 @@ void main() {
     doc.addPage(pw.Page(build: (context) => pw.Column(children: widgets)));
     expect(doc.save(), completes);
   });
+  test(
+    'the divine name is one unbreakable word, with the original letters',
+    () async {
+      final spans = pdfDivineNameSpans(
+        'Le SEIGNEUR, Seigneur.',
+        pw.TextStyle(font: fonts.regular, fontSize: 20),
+      );
+      expect(spans, hasLength(3));
+      final word = spans[1] as pw.WidgetSpan;
+      final inner = word.child as pw.RichText;
+      expect(inner.softWrap, isFalse);
+      final text = inner.text as pw.TextSpan;
+      final children = text.children!.cast<pw.TextSpan>();
+      expect(children.map((s) => s.text).join(), 'SEIGNEUR,');
+      expect(children.last.text, ',');
+      expect(children[1].style!.fontSize, lessThan(20));
+      final doc = pw.Document();
+      doc.addPage(
+        pw.Page(
+          build: (_) => pw.RichText(text: pw.TextSpan(children: spans)),
+        ),
+      );
+      expect(await doc.save(), isNotEmpty);
+    },
+  );
 }

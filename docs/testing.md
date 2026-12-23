@@ -538,3 +538,10 @@ by a newer commit are auto-cancelled (`interruptible: true` by default;
 
 Don't go back to keying branch pipelines on `$CI_OPEN_MERGE_REQUESTS`: pushing
 a branch and opening its MR right after races, and runs both pipelines.
+
+- **`test/utils/divine_name_test.dart`** and the divine-name case in
+  **`test/pdf/yaml_text_pdf_test.dart`**: render the existing uppercase
+  `SEIGNEUR` marker as a full S plus smaller capitals, in Bible verses,
+  offline readings (including a decorated initial) and online HTML. Ordinary
+  `Seigneur`, whole-capital incipits and the copied source remain intact.
+  PDF keeps the word together rather than wrapping between its two sizes.

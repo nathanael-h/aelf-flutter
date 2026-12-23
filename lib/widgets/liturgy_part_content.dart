@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/utils/divine_name.dart';
 import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:aelf_flutter/app_screens/liturgy_formatter.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
@@ -42,7 +43,7 @@ class LiturgyPartContent extends StatelessWidget {
                             // 16 is the verseFontSize, definied below
                             Expanded(
                               child: Html(
-                                data: entry.value,
+                                data: divineNameHtml(entry.value),
                                 style: {
                                   "html": Style.fromTextStyle(TextStyle(
                                     color: Theme.of(context)

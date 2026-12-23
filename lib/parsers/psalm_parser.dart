@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/utils/divine_name.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
@@ -302,7 +303,7 @@ class PsalmWidget extends StatelessWidget {
           return '';
         },
         onNonMatch: (t) {
-          if (t.isNotEmpty) spans.add(TextSpan(text: t, style: style));
+          if (t.isNotEmpty) spans.add(divineNameSpan(t, style));
           return '';
         },
       );

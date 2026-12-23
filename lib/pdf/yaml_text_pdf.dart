@@ -1,3 +1,5 @@
+import 'package:aelf_flutter/utils/divine_name.dart';
+import 'package:aelf_flutter/utils/small_caps.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -102,7 +104,14 @@ pw.InlineSpan _segmentSpan(YamlTextSegment segment, PdfFonts fonts,
   final children = <pw.InlineSpan>[];
   for (var i = 0; i < parts.length; i++) {
     if (parts[i].isNotEmpty) {
-      children.add(pw.TextSpan(text: parts[i], style: style));
+      if (segment.isDivineNameTail) {
+        children.add(pw.TextSpan(
+          text: parts[i],
+          style: style.copyWith(fontSize: fontSize * smallCapsRatio),
+        ));
+      } else {
+        children.addAll(pdfDivineNameSpans(parts[i], style));
+      }
     }
     if (i < matches.length) {
       children.add(
@@ -110,6 +119,52 @@ pw.InlineSpan _segmentSpan(YamlTextSegment segment, PdfFonts fonts,
     }
   }
   return pw.TextSpan(children: children);
+}
+
+/// Keep the full capital and its smaller capitals on the same PDF line,
+/// even though the PDF library may wrap between differently sized spans.
+List<pw.InlineSpan> pdfDivineNameSpans(String text, pw.TextStyle style) {
+  final spans = <pw.InlineSpan>[];
+  var offset = 0;
+  for (final match in divineNameMatches(text)) {
+    if (match.start > offset) {
+      spans.add(
+        pw.TextSpan(text: text.substring(offset, match.start), style: style),
+      );
+    }
+    // Keep directly attached punctuation with the name as well.
+    final punctuation = RegExp(r'^[,.;:!?»]+')
+            .firstMatch(text.substring(match.end))
+            ?.group(0) ??
+        '';
+    spans.add(
+      pw.WidgetSpan(
+        style: style,
+        child: pw.RichText(
+          softWrap: false,
+          tightBounds: true,
+          text: pw.TextSpan(
+            style: style,
+            children: [
+              const pw.TextSpan(text: 'S'),
+              pw.TextSpan(
+                text: 'EIGNEUR',
+                style: style.copyWith(
+                  fontSize: (style.fontSize ?? 16) * smallCapsRatio,
+                ),
+              ),
+              if (punctuation.isNotEmpty) pw.TextSpan(text: punctuation),
+            ],
+          ),
+        ),
+      ),
+    );
+    offset = match.end + punctuation.length;
+  }
+  if (offset < text.length) {
+    spans.add(pw.TextSpan(text: text.substring(offset), style: style));
+  }
+  return spans;
 }
 
 /// A liturgical-symbol glyph (R/, V/, *, +), drawn with the LiturgicalSymbols

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:aelf_flutter/utils/divine_name.dart';
 import 'package:aelf_flutter/utils/bibleDbHelper.dart';
 import 'package:aelf_flutter/states/currentZoomState.dart';
 import 'package:aelf_flutter/widgets/bible_verse_id.dart';
@@ -213,16 +214,18 @@ class BibleVerseText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = TextStyle(
+      color: Theme.of(context).textTheme.bodyMedium?.color,
+      fontSize: fontSize,
+      height: lineHeight,
+      backgroundColor: highlight ? highlightColor : Colors.transparent,
+    );
+    final span = divineNameSpan("$text ", style);
+    // Keep the exact existing widget for unmarked verses.
     return Expanded(
-      child: Text(
-        "$text ",
-        style: TextStyle(
-          color: Theme.of(context).textTheme.bodyMedium?.color,
-          fontSize: fontSize,
-          height: lineHeight,
-          backgroundColor: highlight ? highlightColor : Colors.transparent,
-        ),
-      ),
+      child: span.children == null
+          ? Text("$text ", style: style)
+          : Text.rich(span),
     );
   }
 }

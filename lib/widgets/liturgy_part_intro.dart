@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/utils/divine_name.dart';
 import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ class LiturgyPartIntro extends StatelessWidget {
       return LiturgyRow(
         padding: const EdgeInsets.only(left: 45),
         builder: (context, zoom) => Html(
-          data: correctAelfHTML(content!),
+          data: divineNameHtml(correctAelfHTML(content!)),
           style: {
             "html": Style.fromTextStyle(TextStyle(
                 color: Theme.of(context).textTheme.bodyMedium!.color,

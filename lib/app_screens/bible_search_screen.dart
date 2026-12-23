@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aelf_flutter/utils/divine_name.dart';
 import 'package:aelf_flutter/app_screens/book_screen.dart';
 import 'package:aelf_flutter/widgets/fr-fr_aelf.json.dart';
 import 'package:flutter/material.dart';
@@ -157,7 +158,8 @@ class BibleSearchScreenState extends State<BibleSearchScreen> {
                               ],
                             ),
                             subtitle: Html(
-                                data: data[index].text.toString(),
+                                data:
+                                    divineNameHtml(data[index].text.toString()),
                                 style: {
                                   "*": Style(
                                       color: Theme.of(context)
