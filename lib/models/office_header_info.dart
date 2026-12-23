@@ -1,4 +1,5 @@
 import 'package:aelf_flutter/utils/theme_provider.dart';
+import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:flutter/material.dart';
 
 /// The square's colour for [colorName] in the current theme — null when
@@ -66,7 +67,7 @@ class OfficeHeaderInfo {
   /// offline_liturgy). Resolved through [AelfLiturgicalColors.resolve].
   final String? colorName;
 
-  /// Liturgical year label, e.g. "A" or "Impaire".
+  /// Liturgical year label, e.g. "A" or "impaire".
   final String? liturgicalYear;
 
   /// Roman psalter week, e.g. "III".
@@ -100,7 +101,7 @@ class OfficeHeaderInfo {
   String get timeText {
     final parts = <String>[];
     if (liturgicalYear != null && liturgicalYear!.isNotEmpty) {
-      parts.add('Année ${_capitalize(liturgicalYear!)}');
+      parts.add('Année ${liturgicalYearLabel(liturgicalYear!)}');
     }
     if (psalterWeek != null && psalterWeek!.isNotEmpty) {
       parts.add('Semaine $psalterWeek');
@@ -125,9 +126,11 @@ class OfficeHeaderInfo {
     final int? weekNumber = week is int ? week : int.tryParse('${week ?? ''}');
 
     return OfficeHeaderInfo(
-      day: _capitalizeOrNull(_asString(informations['liturgical_day'])),
+      day: _asString(informations['liturgical_day']) == null
+          ? null
+          : liturgicalHeadingLabel(_asString(informations['liturgical_day'])),
       liturgicalYear:
-          _capitalizeOrNull(_asString(informations['liturgical_year'])),
+          _liturgicalYearOrNull(_asString(informations['liturgical_year'])),
       psalterWeek: weekNumber == null ? null : _roman(weekNumber),
       region: region ?? _asString(informations['zone']),
     );
@@ -165,7 +168,7 @@ class OfficeHeaderInfo {
       seasonText: seasonText,
       colorName: colorName,
       dayFeasts: dayFeasts,
-      liturgicalYear: _capitalizeOrNull(liturgicalYear),
+      liturgicalYear: _liturgicalYearOrNull(liturgicalYear),
       psalterWeek: psalterWeek == null ? null : _roman(psalterWeek),
       region: region,
     );
@@ -205,6 +208,9 @@ class OfficeHeaderInfo {
 
   static String? _capitalizeOrNull(String? s) =>
       s == null ? null : _capitalize(s);
+
+  static String? _liturgicalYearOrNull(String? s) =>
+      s == null ? null : liturgicalYearLabel(s);
 
   static const _romanNumerals = ['', 'I', 'II', 'III', 'IV'];
   static String _roman(int n) =>

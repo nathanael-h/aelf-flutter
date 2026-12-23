@@ -5,6 +5,7 @@ import 'package:aelf_flutter/app_screens/book_screen.dart';
 import 'package:aelf_flutter/widgets/fr-fr_aelf.json.dart';
 import 'package:flutter/material.dart';
 import 'package:aelf_flutter/utils/bibleDbHelper.dart';
+import 'package:aelf_flutter/utils/text_management.dart';
 import 'package:flutter_html/flutter_html.dart';
 
 class BibleSearchScreen extends StatefulWidget {
@@ -98,7 +99,7 @@ class BibleSearchScreenState extends State<BibleSearchScreen> {
                 children: [
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12.0),
-                    child: Text('Ordre Biblique'),
+                    child: Text('Ordre biblique'),
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12.0),
@@ -138,7 +139,8 @@ class BibleSearchScreenState extends State<BibleSearchScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    data![index].bookTitle.toString(),
+                                    bibleBookTitleLabel(
+                                        data![index].bookTitle.toString()),
                                     style: TextStyle(
                                         color: Theme.of(context)
                                             .colorScheme

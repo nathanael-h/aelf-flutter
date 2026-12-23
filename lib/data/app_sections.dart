@@ -24,7 +24,7 @@ List<AppSectionItem> appSections = [
   AppSectionItem(title: "Vêpres", name: "offline_vespers"),
   AppSectionItem(title: "Complies", name: "offline_complines"),
   AppSectionItem(
-      title: "Calendrier Liturgique",
+      title: "Calendrier liturgique",
       name: "offline_calendar",
       datePickerVisible: false)
 ];

@@ -47,13 +47,13 @@ void main() {
       final header = OfficeHeaderInfo.fromApi(weekday(), region: 'france');
 
       expect(header.day, 'Mardi');
-      expect(header.liturgicalYear, 'Impaire');
+      expect(header.liturgicalYear, 'impaire');
       expect(header.psalterWeek, 'II');
     });
 
     test('builds the full subtitle', () {
       expect(OfficeHeaderInfo.fromApi(weekday()).timeText,
-          'Année Impaire — Semaine II');
+          'Année impaire — Semaine II');
     });
   });
 

@@ -79,7 +79,7 @@ void main() {
     final rubrics = find.byType(LiturgyPartRubric);
     expect(rubrics, findsOneWidget);
     expect(tester.widget<LiturgyPartRubric>(rubrics).content,
-        '(on ne reprend pas l’antienne)');
+        'On ne reprend pas l’antienne.');
     final rubyText =
         find.descendant(of: rubrics, matching: find.byType(YamlTextWidget));
     final rubricStyle = tester.widget<YamlTextWidget>(rubyText).textStyle;
@@ -135,6 +135,12 @@ void main() {
         frame(true, SingleChildScrollView(child: Column(children: tabs))));
     expect(antiphonsInPsalmTabs(), findsExactly(2));
     expect(find.byType(LiturgyPartRubric), findsExactly(2));
+    expect(
+      tester
+          .widgetList<LiturgyPartRubric>(find.byType(LiturgyPartRubric))
+          .map((rubric) => rubric.content),
+      everyElement('On ne reprend pas l’antienne.'),
+    );
   });
 }
 

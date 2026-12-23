@@ -62,6 +62,11 @@ void main() {
   });
 
   group('liturgy sections', () {
+    test('the calendar has a French sentence-case label', () {
+      expect(appSections.singleWhere((s) => s.name == 'offline_calendar').title,
+          'Calendrier liturgique');
+    });
+
     test('every liturgy section shows the date picker', () {
       // The offline calendar has its own date navigation.
       const noDatePicker = {'bible', 'offline_calendar'};

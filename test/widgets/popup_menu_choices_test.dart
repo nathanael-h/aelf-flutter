@@ -8,7 +8,7 @@ import 'package:offline_liturgy/offline_liturgy.dart' show VotiveOffice;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The "Psaumes et Cantiques en langues anciennes" 3-dot menu entry toggles
+/// The "Psaumes et cantiques en langues anciennes" 3-dot menu entry toggles
 /// [LiturgyState.useOriginalPsalmLanguage] for every psalm and Old/New
 /// Testament canticle at once, replacing what used to be a button next to
 /// each text. It only shows up in "mode développé", and highlights like any
@@ -48,7 +48,7 @@ void main() {
 
   PopupMenuChoice? languagesChoice() {
     for (final choice in choices) {
-      if (choice.title == 'Psaumes et Cantiques\nen langues anciennes') {
+      if (choice.title == 'Psaumes et cantiques\nen langues anciennes') {
         return choice;
       }
     }
@@ -64,6 +64,17 @@ void main() {
       (tester) async {
     await pump(tester, advancedMode: true);
     expect(languagesChoice()?.selected, isFalse);
+  });
+
+  testWidgets('the advanced menu uses French catalogue labels', (tester) async {
+    await pump(tester, advancedMode: true);
+    expect(
+        choices.map((c) => c.title),
+        containsAll([
+          'Office de la dédicace',
+          'Office des défunts',
+          'Psaumes et cantiques\nen langues anciennes',
+        ]));
   });
 
   testWidgets('selecting it turns the preference on and highlights it',

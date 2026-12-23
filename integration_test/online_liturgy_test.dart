@@ -47,7 +47,7 @@ void main() {
       isEmpty,
       reason: 'the offline liturgy must stay hidden while the flag is off',
     );
-    expect(listed, isNot(contains('Calendrier Liturgique')));
+    expect(listed, isNot(contains('Calendrier liturgique')));
 
     // --- each office opens without throwing -------------------------------
     for (final section in onlineSections) {

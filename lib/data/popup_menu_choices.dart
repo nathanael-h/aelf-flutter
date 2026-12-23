@@ -112,13 +112,13 @@ List<PopupMenuChoice> buildPopupMenuChoices(BuildContext context) {
         officeChoice('Office du jour', null,
             icon: Icons.today, dividerBefore: true),
       if (advancedModeEnabled) ...[
-        officeChoice('Office de la Dédicace', VotiveOffice.dedication,
+        officeChoice('Office de la dédicace', VotiveOffice.dedication,
             icon: Icons.church,
             dividerBefore: liturgyState.votiveOffice == null),
         officeChoice('Office des défunts', VotiveOffice.departed,
             customIconBuilder: _crossIcon),
         PopupMenuChoice(
-          title: 'Psaumes et Cantiques\nen langues anciennes',
+          title: 'Psaumes et cantiques\nen langues anciennes',
           customIconText: 'αא',
           onSelected: () => liturgyState.updateOriginalPsalmLanguage(
               !liturgyState.useOriginalPsalmLanguage),

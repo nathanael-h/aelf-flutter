@@ -42,18 +42,36 @@ void main() {
         'Année impaire - Semaine II',
         '---',
         'Couleur liturgique : vert',
-        '10ème Semaine du Temps Ordinaire',
+        '10ème semaine du temps ordinaire',
         'Férie',
         '---',
       ]);
     });
 
-    test('the weekday name is capitalized, the rest lower-cased', () {
+    test('the weekday name is capitalized', () {
       // liturgical_day arrives as "mardi".
       final result =
           InformationParser.parse(loadFixture('informations_weekday.json'));
       expect(result.tabData.single.content, startsWith('Mardi\n'));
     });
+  });
+
+  test('remote feast names keep their proper capitals', () {
+    final result = InformationParser.parse({
+      'informations': {
+        'liturgical_day': 'Saint Joseph, époux de la Bienheureuse Vierge Marie',
+        'liturgy_options': [
+          {
+            'liturgical_name':
+                'Saint Joseph, époux de la Bienheureuse Vierge Marie',
+            'liturgical_color': 'blanc',
+            'liturgical_degree': 'Solennité',
+          }
+        ],
+      }
+    });
+    expect(result.tabData.single.content,
+        startsWith('Saint Joseph, époux de la Bienheureuse Vierge Marie\n'));
   });
 
   group('InformationParser — psalter week', () {
@@ -69,6 +87,20 @@ void main() {
         expect(
             result.tabData.single.content, contains('Semaine ${entry.value}'),
             reason: 'week ${entry.key}');
+      }
+    });
+
+    test('uses the same French cycle labels as the office header', () {
+      for (final (raw, expected) in [('Impaire', 'impaire'), ('c', 'C')]) {
+        final result = InformationParser.parse({
+          'informations': {
+            'liturgical_day': 'lundi',
+            'liturgical_year': raw,
+            'psalter_week': 1,
+          }
+        });
+        expect(result.tabData.single.content,
+            contains('Année $expected - Semaine I'));
       }
     });
 
