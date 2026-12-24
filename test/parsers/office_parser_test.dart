@@ -90,7 +90,7 @@ void main() {
 
     test('oraison appends the final blessing', () {
       final oraison = tabNamed(result, 'Oraison et bénédiction');
-      expect(oraison.content, contains('Que le seigneur nous bénisse'));
+      expect(oraison.content, contains('Que le Seigneur nous bénisse'));
       expect(oraison.content, endsWith('Amen.'));
     });
 
