@@ -222,7 +222,7 @@ class OfficeParser {
 
   static LiturgyTabData _parseOraison(dynamic partValue, String ref) {
     final text = '$partValue<p class="spacer"><br></p>'
-        'Que le seigneur nous bénisse, qu\'il nous garde de tout mal, '
+        'Que le Seigneur nous bénisse, qu\'il nous garde de tout mal, '
         'et nous conduise à la vie éternelle.<br>Amen.';
 
     return LiturgyTabData(

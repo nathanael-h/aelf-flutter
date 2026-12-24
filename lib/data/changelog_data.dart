@@ -102,7 +102,7 @@ L’application démarre en mode « Simple », mais vous pouvez la passer dans l
       version: "1.11.0",
       date: "27/10/2025",
       description:
-          """Bible: mise à jour des textes, cela apporte les corrections dispnibles sur aelf.org/bible.
+          """Bible: mise à jour des textes, cela apporte les corrections disponibles sur aelf.org/bible.
 Lectures : l’auteur des lectures patristiques est de nouveau indiqué.
 Date : correction de la date affichée dans deux cas: 
 - si l’application reste ouverte après minuit, ce sera bien affiché "Hier" ; 
@@ -111,7 +111,7 @@ Date : correction de la date affichée dans deux cas:
       version: "1.10.0",
       date: "08/10/2025",
       description:
-          """Dans l’office des lecture, ajout du verset manquant après les psaumes.
+          """Dans l’office des lectures, ajout du verset manquant après les psaumes.
 Dans le menu de gauche, correction de la couleur active en mode nuit.
 Correction d'un bug empêchant le téléchargement des messes en avance : désormais les lectures de la messe sont aussi disponibles sans accès à internet.
 Maintenance générale."""),
@@ -119,7 +119,7 @@ Maintenance générale."""),
       version: "1.9.0",
       date: "15/08/2025",
       description:
-          "Alignement des numéros de verset et soustitres, améliorations de l’interface."),
+          "Alignement des numéros de verset et sous-titres, améliorations de l’interface."),
   ChangelogEntry(
     version: "1.8.0",
     date: "06/07/2025",
@@ -147,7 +147,7 @@ Maintenance générale."""),
     version: "1.4.0",
     date: "26/03/2024",
     description:
-        "Dans la messe et les offices, la plupart des références sont clicables et ouvriront la lecture dans la Bible.\nL’application s’ouvrira sur le bon office selon le jour et l’heure.\nCorrection d’un oubli, les épitres sont désormais affichées.",
+        "Dans la messe et les offices, la plupart des références sont cliquables et ouvriront la lecture dans la Bible.\nL’application s’ouvrira sur le bon office selon le jour et l’heure.\nCorrection d’un oubli, les épîtres sont désormais affichées.",
   ),
   ChangelogEntry(
     version: "1.3.0",
@@ -169,9 +169,9 @@ Maintenance générale."""),
   ),
   ChangelogEntry(
     version: "1.0.0",
-    date: "23/072023",
+    date: "23/07/2023",
     description:
-        "Nouveautés : On peut copier le texte de la Bible et de la liturgie pour le partager ailleurs. J’ai aussi fait une grosse maintenant générale sur le code et des corrections de bugs : poignées de sélection de la même couleur que le fond si le thème sombre est activé, la région n’était pas sauvegardée après un redémarrage de l’application, le zoom appliqué depuis les réglages du téléphone ne vient plus en doublon du zoom défini dans l’application, la liturgie ne devrait plus revenir sur la première page aléatoirement. Je cherche plus de personnes pour tester les mises à jour avant une diffusion générale, veuillez cliquer sur le lien indiqué plus haut.",
+        "Nouveautés : On peut copier le texte de la Bible et de la liturgie pour le partager ailleurs. J’ai aussi fait une grosse maintenance générale sur le code et des corrections de bugs : poignées de sélection de la même couleur que le fond si le thème sombre est activé, la région n’était pas sauvegardée après un redémarrage de l’application, le zoom appliqué depuis les réglages du téléphone ne vient plus en doublon du zoom défini dans l’application, la liturgie ne devrait plus revenir sur la première page aléatoirement. Je cherche plus de personnes pour tester les mises à jour avant une diffusion générale, veuillez cliquer sur le lien indiqué plus haut.",
   ),
   ChangelogEntry(
     version: "0.0.10",
@@ -183,7 +183,7 @@ Maintenance générale."""),
     version: "0.0.9",
     date: "12/11/2022",
     description:
-        "La taille du texte est réglable dans les paramètres. Désormais, quand l'app est ouverte, la mise en veille de l’écran est désactivée. Les titres de livre s’affichent sur deux lignes dans les résulats de la recherche si nécessaire. Maintenance générale de l’application.",
+        "La taille du texte est réglable dans les paramètres. Désormais, quand l'app est ouverte, la mise en veille de l’écran est désactivée. Les titres de livre s’affichent sur deux lignes dans les résultats de la recherche si nécessaire. Maintenance générale de l’application.",
   ),
   ChangelogEntry(
     version: "0.0.8",
@@ -195,7 +195,7 @@ Maintenance générale."""),
     version: "0.0.7",
     date: "14/12/2021",
     description:
-        "Correction : ajout de l’hymne mariale après la bénédiction pour les complies, résolution d’un bug empêchant l’accès hors ligne à la liturgie, et d’un autre bloquant le chargement de certaines offices.",
+        "Correction : ajout de l’hymne mariale après la bénédiction pour les complies, résolution d’un bug empêchant l’accès hors ligne à la liturgie, et d’un autre bloquant le chargement de certains offices.",
   ),
   ChangelogEntry(
     version: "0.0.6",
@@ -207,7 +207,7 @@ Maintenance générale."""),
     version: "0.0.5",
     date: "30/01/2021",
     description:
-        "Adaptez la liturgie au calendrier liturgique de votre ! Le choix est accessible dans le nouveau menu paramètres.",
+        "Adaptez la liturgie au calendrier liturgique de votre diocèse ! Le choix est accessible dans le nouveau menu paramètres.",
   ),
   ChangelogEntry(
     version: "0.0.4",
@@ -219,7 +219,7 @@ Maintenance générale."""),
     version: "0.0.3",
     date: "26/06/2020",
     description:
-        "Correction d'une erreur : si le psaume de la messe est un cantique il n'était pas affiché dans les versions précédentes.",
+        "Correction d'une erreur : si le psaume de la messe est un cantique, il n'était pas affiché dans les versions précédentes.",
   ),
   ChangelogEntry(
     version: "0.0.2",

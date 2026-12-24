@@ -77,7 +77,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
         case "offline_morning":
           if (liturgyState.offlineMorning.isEmpty) {
             return _offlineOfficeLoading(
-                liturgyState, 'Loading morning office...');
+                liturgyState, 'Chargement des laudes…');
           }
 
           final morningDefinition = liturgyState.offlineMorning;
@@ -91,7 +91,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
         case "offline_readings":
           if (liturgyState.offlineReadings.isEmpty) {
             return _offlineOfficeLoading(
-                liturgyState, 'Loading readings office...');
+                liturgyState, 'Chargement de l’office des lectures…');
           }
 
           // For now, show a simple view with the readings definitions list
@@ -105,7 +105,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
         case "offline_tierce":
           if (liturgyState.offlineMiddleOfDay.isEmpty) {
             return _offlineOfficeLoading(
-                liturgyState, 'Loading tierce office...');
+                liturgyState, 'Chargement de tierce…');
           }
           return TierceView(
             middleOfDayList: liturgyState.offlineMiddleOfDay,
@@ -116,7 +116,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
         case "offline_sexte":
           if (liturgyState.offlineMiddleOfDay.isEmpty) {
             return _offlineOfficeLoading(
-                liturgyState, 'Loading sexte office...');
+                liturgyState, 'Chargement de sexte…');
           }
           return SexteView(
             middleOfDayList: liturgyState.offlineMiddleOfDay,
@@ -127,7 +127,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
         case "offline_none":
           if (liturgyState.offlineMiddleOfDay.isEmpty) {
             return _offlineOfficeLoading(
-                liturgyState, 'Loading none office...');
+                liturgyState, 'Chargement de none…');
           }
           return NoneView(
             middleOfDayList: liturgyState.offlineMiddleOfDay,
@@ -138,7 +138,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
         case "offline_vespers":
           if (liturgyState.offlineVespers.isEmpty) {
             return _offlineOfficeLoading(
-                liturgyState, 'Loading vespers office...');
+                liturgyState, 'Chargement des vêpres…');
           }
 
           return VespersView(
@@ -150,7 +150,7 @@ class LiturgyScreenState extends State<LiturgyScreen>
 
         case "offline_mass":
           if (liturgyState.offlineMass.isEmpty) {
-            return _offlineOfficeLoading(liturgyState, 'Loading mass...');
+            return _offlineOfficeLoading(liturgyState, 'Chargement de la messe…');
           }
 
           return MassView(
