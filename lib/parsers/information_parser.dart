@@ -31,7 +31,7 @@ class InformationParser {
     final StringBuffer buffer = StringBuffer();
 
     // Titre et sous-titre
-    final String title = capitalizeFirstLowerElse(info["liturgical_day"] ?? "");
+    final String title = liturgicalHeadingLabel(info["liturgical_day"]);
     final String subtitle = _buildSubtitle(info);
 
     buffer.writeln(title);
@@ -44,7 +44,7 @@ class InformationParser {
     final List options = info["liturgy_options"] ?? [];
     for (var option in options) {
       buffer.writeln("Couleur liturgique : ${option["liturgical_color"]}");
-      buffer.writeln(capitalizeFirst(option["liturgical_name"]));
+      buffer.writeln(liturgicalHeadingLabel(option["liturgical_name"]));
       buffer.writeln(option["liturgical_degree"]);
       buffer.writeln("---");
     }
@@ -57,7 +57,7 @@ class InformationParser {
     final int? psalterWeek = info["psalter_week"];
     if (psalterWeek == null) return "";
 
-    final String year = info["liturgical_year"] ?? "";
+    final String year = liturgicalYearLabel(info["liturgical_year"] ?? "");
     final String week = _romanizePsalterWeek(psalterWeek);
 
     return "Année $year - Semaine $week";

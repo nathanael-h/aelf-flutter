@@ -243,7 +243,7 @@ class VespersOfficeDisplay extends StatelessWidget {
     // for a First Vespers, same as buildVespersOfficeContent's own
     // additionalInfo (see vespers_office_pdf.dart).
     final officeName =
-        vespersDefinition.isFirstVespers ? 'Premières Vêpres' : 'Vêpres';
+        vespersDefinition.isFirstVespers ? 'Premières vêpres' : 'Vêpres';
     await shareOfficePdf(
         content, officePdfTitle(officeName, vespersDefinition.date));
   }

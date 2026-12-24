@@ -7,7 +7,8 @@ import 'package:offline_liturgy/offline_liturgy.dart';
 /// caller must pass the celebration's own date, not necessarily "today"
 /// (First Vespers and an eve Compline already point to tomorrow).
 void main() {
-  Calendar calendarWith(DateTime date, {required int liturgicalYear, int? breviaryWeek}) {
+  Calendar calendarWith(DateTime date,
+      {required int liturgicalYear, int? breviaryWeek}) {
     final calendar = Calendar();
     calendar.addDayContent(
       date,
@@ -26,7 +27,8 @@ void main() {
   test('a Sunday shows the lectionary letter (sundayCycle), not paire/impaire',
       () {
     final sunday = DateTime(2026, 11, 29); // 1st Sunday of Advent
-    final calendar = calendarWith(sunday, liturgicalYear: 2027, breviaryWeek: 1);
+    final calendar =
+        calendarWith(sunday, liturgicalYear: 2027, breviaryWeek: 1);
 
     expect(officeAdditionalInfo('advent', calendar, sunday),
         'Année ${sundayCycle(2027)} - Semaine I');
@@ -34,21 +36,26 @@ void main() {
 
   test('a plain weekday shows paire/impaire, not a lectionary letter', () {
     final tuesday = DateTime(2026, 11, 24); // a plain Ordinary Time Tuesday
-    final calendar = calendarWith(tuesday, liturgicalYear: 2026, breviaryWeek: 4);
+    final calendar =
+        calendarWith(tuesday, liturgicalYear: 2026, breviaryWeek: 4);
 
-    expect(officeAdditionalInfo('ot', calendar, tuesday), 'Année Paire - Semaine IV');
+    expect(officeAdditionalInfo('ot', calendar, tuesday),
+        'Année paire - Semaine IV');
   });
 
-  test('an odd liturgicalYear weekday shows Impaire', () {
+  test('an odd liturgicalYear weekday shows impaire', () {
     final tuesday = DateTime(2025, 11, 24);
-    final calendar = calendarWith(tuesday, liturgicalYear: 2025, breviaryWeek: 2);
+    final calendar =
+        calendarWith(tuesday, liturgicalYear: 2025, breviaryWeek: 2);
 
-    expect(officeAdditionalInfo('ot', calendar, tuesday), 'Année Impaire - Semaine II');
+    expect(officeAdditionalInfo('ot', calendar, tuesday),
+        'Année impaire - Semaine II');
   });
 
   test('no breviary week: the year line stands alone', () {
     final sunday = DateTime(2026, 11, 29);
-    final calendar = calendarWith(sunday, liturgicalYear: 2027, breviaryWeek: null);
+    final calendar =
+        calendarWith(sunday, liturgicalYear: 2027, breviaryWeek: null);
 
     expect(officeAdditionalInfo('advent', calendar, sunday),
         'Année ${sundayCycle(2027)}');
@@ -56,7 +63,8 @@ void main() {
 
   test('no day content at all: null', () {
     final calendar = Calendar();
-    expect(officeAdditionalInfo('ot', calendar, DateTime(2026, 11, 24)), isNull);
+    expect(
+        officeAdditionalInfo('ot', calendar, DateTime(2026, 11, 24)), isNull);
   });
 
   test('paschaloctave: always null', () {

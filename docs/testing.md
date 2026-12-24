@@ -79,6 +79,17 @@ The load-bearing ones:
   the flag is off; every online office it replaces has an offline twin to step
   into when the flag is on. Only the Bible never swaps: every office, Mass
   included, has an offline twin (`messes` → `offline_mass`).
+- **`widgets/french_ui_labels_test.dart`** — the Bible catalogue and search
+  expose sentence-case French labels without changing book navigation or sorting.
+  The Bible search test opens the bundled database read-only, verifies actual
+  chapter titles and checks that both sorting buttons still work.
+  `models/office_header_info_test.dart`, `widgets/shared_office_header_test.dart`,
+  `widgets/office_additional_info_test.dart` and `parsers/information_parser_test.dart`
+  distinguish the lowercase weekday cycle adjectives from the uppercase Sunday
+  cycle letters, in both offline and online paths. Known generic historical
+  API headings use French casing while named feasts retain their proper names.
+  The shared psalm/antiphon
+  widget test checks the full, red rubric « On ne reprend pas l’antienne. ».
 - **`widgets/verse_alignment_test.dart`** — the layout invariant from
   `CLAUDE.md`: `BibleVerseId`, `verseIdPlaceholder` and `liturgyRowIndentWidth`
   measure the same width at every zoom level, and the right gap stays 15px.
@@ -538,3 +549,10 @@ by a newer commit are auto-cancelled (`interruptible: true` by default;
 
 Don't go back to keying branch pipelines on `$CI_OPEN_MERGE_REQUESTS`: pushing
 a branch and opening its MR right after races, and runs both pipelines.
+
+- **`test/utils/divine_name_test.dart`** and the divine-name case in
+  **`test/pdf/yaml_text_pdf_test.dart`**: render the existing uppercase
+  `SEIGNEUR` marker as a full S plus smaller capitals, in Bible verses,
+  offline readings (including a decorated initial) and online HTML. Ordinary
+  `Seigneur`, whole-capital incipits and the copied source remain intact.
+  PDF keeps the word together rather than wrapping between its two sizes.

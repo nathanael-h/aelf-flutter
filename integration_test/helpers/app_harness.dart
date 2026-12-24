@@ -238,7 +238,7 @@ ScrollPosition _drawerPosition(WidgetTester tester) => tester
 /// Scrolls the drawer until [row] is on screen.
 ///
 /// The last rows sit below the fold of a short window (the default desktop one,
-/// for "Calendrier Liturgique"): the list does not even build them, and a tap
+/// for "Calendrier liturgique"): the list does not even build them, and a tap
 /// there would land outside it.
 Future<void> _scrollToRow(WidgetTester tester, Finder row) async {
   final position = _drawerPosition(tester);

@@ -55,7 +55,7 @@ void main() {
     await closeSectionMenu(tester);
     await settle(tester, duration: const Duration(seconds: 5));
 
-    expect(currentSectionTitle(tester), 'Calendrier Liturgique');
+    expect(currentSectionTitle(tester), 'Calendrier liturgique');
     expect(tester.takeException(), isNull);
   });
 

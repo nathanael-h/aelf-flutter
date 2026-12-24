@@ -577,7 +577,7 @@ void main() {
       };
 
       final info = state.offlineHeaderInfo();
-      expect(info.liturgicalYear, 'Paire');
+      expect(info.liturgicalYear, 'paire');
     });
 
     test('a plain office still shows today\'s feast list', () async {

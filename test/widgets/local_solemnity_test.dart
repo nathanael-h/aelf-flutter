@@ -214,7 +214,7 @@ void main() {
     expect(find.text('luke'), findsOneWidget);
     expect(
         find.text('Appui long : passage en solennité locale et affichage '
-            'des Premières Vêpres'),
+            'des premières vêpres'),
         findsOneWidget);
     // Today's, for the day's celebrations
     expect(

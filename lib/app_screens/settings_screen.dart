@@ -304,7 +304,7 @@ class SettingsMenuState extends State<SettingsMenu> {
                     children: _Regions.values.map((region) {
                       return RadioListTile<String>(
                         title: Text(region == _Regions.romain
-                            ? 'Autre (Calendrier romain)'
+                            ? 'Autre (calendrier romain)'
                             : capitalizeFirstLowerElse(region.name)),
                         value: region.name,
                       );
@@ -395,7 +395,7 @@ class SettingsMenuState extends State<SettingsMenu> {
             onChanged: (bool value) {
               context.read<LiturgyState>().updateImprecatoryVerses(value);
               _showSnackBar(
-                  context, 'Versets Imprécatoires: ${value ? "ON" : "OFF"}');
+                  context, 'Versets imprécatoires : ${value ? "ON" : "OFF"}');
             },
           ),
         SwitchListTile(

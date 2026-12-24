@@ -88,7 +88,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('MARDI'), findsOneWidget);
-      expect(find.text('Année Impaire — Semaine II'), findsOneWidget);
+      expect(find.text('Année impaire — Semaine II'), findsOneWidget);
       expect(find.text('France'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -146,7 +146,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('MARDI'), findsOneWidget);
-      expect(find.text('Année Impaire — Semaine II'), findsOneWidget);
+      expect(find.text('Année impaire — Semaine II'), findsOneWidget);
       expect(find.text('Lyon'), findsOneWidget,
           reason: 'the offline label overrides the online region name');
       expect(find.text('Fête'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('MARDI'), findsOneWidget);
-        expect(find.text('Année Impaire — Semaine II'), findsOneWidget);
+        expect(find.text('Année impaire — Semaine II'), findsOneWidget);
       }
     });
 

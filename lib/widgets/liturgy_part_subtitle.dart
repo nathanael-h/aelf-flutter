@@ -1,3 +1,4 @@
+import 'package:aelf_flutter/utils/divine_name.dart';
 import 'package:aelf_flutter/widgets/liturgy_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -19,7 +20,7 @@ class LiturgyPartSubtitle extends StatelessWidget {
         left: left,
         builder: (context, zoom) {
           final textWidget = Html(
-            data: content,
+            data: divineNameHtml(content!),
             style: {
               "html": Style.fromTextStyle(TextStyle(
                 fontStyle: FontStyle.italic,

@@ -317,7 +317,7 @@ class _EveCandidatesListState extends State<EveCandidatesList> {
                 ),
             ]),
             const _LocalSolemnityHint('Appui long : passage en solennité '
-                'locale et affichage des Premières Vêpres'),
+                'locale et affichage des premières vêpres'),
           ],
         ],
       ),
@@ -863,7 +863,7 @@ class PsalmTabWidget extends StatelessWidget {
     final hasSvg = svgData != null && svgData!.isNotEmpty;
     final continuation = antiphonLayout.showsClosing
         ? null
-        : const LiturgyPartRubric('(on ne reprend pas l’antienne)');
+        : const LiturgyPartRubric('On ne reprend pas l’antienne.');
 
     // Tab mode with SVG: CustomScrollView keeps the tone partition pinned while
     // the user scrolls through the psalm. The next psalm's header pushes it off.
@@ -968,7 +968,7 @@ String? officeAdditionalInfo(
   // any other day shows the weekday two-year cycle (paire/impaire) instead.
   final year = date.weekday == DateTime.sunday
       ? sundayCycle(dayContent.liturgicalYear)
-      : (dayContent.liturgicalYear.isEven ? 'Paire' : 'Impaire');
+      : (dayContent.liturgicalYear.isEven ? 'paire' : 'impaire');
   final week = dayContent.breviaryWeek;
   return week != null
       ? 'Année $year - Semaine ${breviaryWeekToRoman(week)}'

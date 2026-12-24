@@ -2,6 +2,7 @@ import 'package:aelf_flutter/utils/bibleDbProvider.dart';
 import 'package:sqflite/sqflite.dart' as sqf;
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:diacritic/diacritic.dart';
+import 'package:aelf_flutter/utils/text_management.dart';
 
 class BibleDbHelper {
   // make this a singleton class
@@ -37,7 +38,7 @@ class BibleDbHelper {
         'SELECT book_title FROM VERSES WHERE book = ? LIMIT 1;',
         [bookNameshort]));
     String bookNameLong = result[0]["book_title"].toString();
-    return bookNameLong;
+    return bibleBookTitleLabel(bookNameLong);
   }
 
   // get chapter verses

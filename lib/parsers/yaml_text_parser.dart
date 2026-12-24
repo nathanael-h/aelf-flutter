@@ -1,3 +1,5 @@
+import 'package:aelf_flutter/utils/divine_name.dart';
+import 'package:aelf_flutter/utils/small_caps.dart';
 import 'package:aelf_flutter/app_screens/liturgy_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +14,9 @@ class YamlTextSegment {
   final bool isRubric;
   final bool isSuperscript;
 
+  /// Tail of the divine-name marker split off from a decorated initial.
+  final bool isDivineNameTail;
+
   /// The opening letter of a reading, drawn red and larger.
   final bool isInitial;
 
@@ -21,6 +26,7 @@ class YamlTextSegment {
     this.isRubric = false,
     this.isSuperscript = false,
     this.isInitial = false,
+    this.isDivineNameTail = false,
   });
 }
 
@@ -162,16 +168,27 @@ class YamlTextParser {
       final match = _letterRegex.firstMatch(segment.text);
       if (match == null) continue;
 
-      YamlTextSegment part(String text, {bool isInitial = false}) =>
+      final name = divineNameMatches(segment.text)
+          .where((name) => name.start == match.start)
+          .firstOrNull;
+      final restStart = name?.end ?? match.end;
+      YamlTextSegment part(String text,
+              {bool isInitial = false, bool isDivineNameTail = false}) =>
           YamlTextSegment(
-              text: text, isItalic: segment.isItalic, isInitial: isInitial);
+              text: text,
+              isItalic: segment.isItalic,
+              isInitial: isInitial,
+              isDivineNameTail: isDivineNameTail);
       return YamlTextLine(
         segments: [
           ...segments.sublist(0, i),
           if (match.start > 0) part(segment.text.substring(0, match.start)),
           part(match.group(0)!, isInitial: true),
-          if (match.end < segment.text.length)
-            part(segment.text.substring(match.end)),
+          if (name != null)
+            part(segment.text.substring(match.end, name.end),
+                isDivineNameTail: true),
+          if (restStart < segment.text.length)
+            part(segment.text.substring(restStart)),
           ...segments.sublist(i + 1),
         ],
         indentLevel: line.indentLevel,
@@ -354,7 +371,8 @@ class YamlTextWidget extends StatelessWidget {
                 text: currentText.substring(0, lastSpaceIdx + 1),
                 isItalic: segment.isItalic,
                 isRubric: segment.isRubric,
-                isInitial: segment.isInitial),
+                isInitial: segment.isInitial,
+                isDivineNameTail: segment.isDivineNameTail),
             baseStyle,
             redColor,
             classic,
@@ -445,7 +463,8 @@ class YamlTextWidget extends StatelessWidget {
                   text: word,
                   isItalic: wordSeg.isItalic,
                   isRubric: wordSeg.isRubric,
-                  isInitial: wordSeg.isInitial),
+                  isInitial: wordSeg.isInitial,
+                  isDivineNameTail: wordSeg.isDivineNameTail),
               base,
               red,
               classic),
@@ -466,10 +485,16 @@ class YamlTextWidget extends StatelessWidget {
 
     for (int i = 0; i < parts.length; i++) {
       if (parts[i].isNotEmpty) {
-        subSpans.add(TextSpan(
-          text: parts[i],
-          style: _getSegmentStyle(segment, baseStyle, redColor),
-        ));
+        final style = _getSegmentStyle(segment, baseStyle, redColor);
+        if (segment.isDivineNameTail) {
+          subSpans.add(TextSpan(
+            text: parts[i],
+            style: style.copyWith(
+                fontSize: (style.fontSize ?? 16) * smallCapsRatio),
+          ));
+        } else {
+          subSpans.add(divineNameSpan(parts[i], style));
+        }
       }
       if (i < matches.length) {
         final rawSymbol = matches[i].group(0)!;

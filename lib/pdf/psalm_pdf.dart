@@ -89,7 +89,7 @@ pw.Widget _lineText(
     final matches = _psalmSymbolRegex.allMatches(text).toList();
     for (var i = 0; i < parts.length; i++) {
       if (parts[i].isNotEmpty) {
-        spans.add(pw.TextSpan(text: parts[i], style: style));
+        spans.addAll(pdfDivineNameSpans(parts[i], style));
       }
       if (i < matches.length) {
         spans.add(pdfSymbolSpan(

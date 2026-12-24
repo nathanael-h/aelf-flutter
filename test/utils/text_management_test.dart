@@ -29,6 +29,43 @@ void main() {
     });
   });
 
+  group('liturgicalYearLabel', () {
+    test('weekday cycle adjectives are always lowercase', () {
+      expect(liturgicalYearLabel('IMPAIRE'), 'impaire');
+      expect(liturgicalYearLabel('Paire'), 'paire');
+    });
+
+    test('Sunday cycle letters and unknown values keep their meaning', () {
+      expect(liturgicalYearLabel('a'), 'A');
+      expect(liturgicalYearLabel('B'), 'B');
+      expect(liturgicalYearLabel('c'), 'C');
+      expect(liturgicalYearLabel('2027'), '2027');
+      expect(liturgicalYearLabel(''), '');
+    });
+  });
+
+  group('bibleBookTitleLabel', () {
+    test('corrects catalogue title case without rewriting the book', () {
+      expect(bibleBookTitleLabel("Premier Livre des Martyrs d'Israël"),
+          "Premier livre des Martyrs d'Israël");
+      expect(bibleBookTitleLabel('Évangile selon Saint Matthieu'),
+          'Évangile selon saint Matthieu');
+      expect(bibleBookTitleLabel('Épître de Saint Jacques'),
+          'Épître de saint Jacques');
+      expect(bibleBookTitleLabel('Lettre de saint Paul Apôtre aux Romains'),
+          'Lettre de saint Paul apôtre aux Romains');
+      expect(bibleBookTitleLabel('Le Cantique des Cantiques'),
+          'Le Cantique des cantiques');
+    });
+
+    test('preserves canonical proper names, articles and labels', () {
+      expect(bibleBookTitleLabel('Les Actes des Apôtres'),
+          'Les Actes des Apôtres');
+      expect(bibleBookTitleLabel('Le Livre de Josué'), 'Le Livre de Josué');
+      expect(bibleBookTitleLabel('Livre des Psaumes'), 'Livre des Psaumes');
+    });
+  });
+
   group('removeAllHtmlTags', () {
     test('strips tags but keeps the text', () {
       expect(
@@ -141,5 +178,20 @@ void main() {
   test('correctAelfHTML leaves ordinary liturgy prose untouched', () {
     const input = '<p>Le Seigneur est mon berger : je ne manque de rien.</p>';
     expect(correctAelfHTML(input), input);
+  });
+
+  test('historical API headings: only generic calendar phrases are recased',
+      () {
+    expect(liturgicalHeadingLabel('10ème Semaine du Temps Ordinaire'),
+        '10ème semaine du temps ordinaire');
+    expect(liturgicalHeadingLabel('4ème Dimanche de Carême'),
+        '4ème dimanche de Carême');
+    expect(liturgicalHeadingLabel('Jeudi Saint'), 'Jeudi saint');
+    expect(liturgicalHeadingLabel('Semaine Sainte'), 'Semaine sainte');
+    expect(
+        liturgicalHeadingLabel(
+            'Saint Joseph, époux de la Bienheureuse Vierge Marie'),
+        'Saint Joseph, époux de la Bienheureuse Vierge Marie');
+    expect(liturgicalHeadingLabel('Temps Pascal'), 'Temps pascal');
   });
 }
