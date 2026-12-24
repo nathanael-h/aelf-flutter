@@ -679,11 +679,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "5f692152c01e194b577a808bb5aec0125b5fe599"
-      resolved-ref: "5f692152c01e194b577a808bb5aec0125b5fe599"
+      ref: f06d59807d04209a6897474478aa93a0578d3f3b
+      resolved-ref: f06d59807d04209a6897474478aa93a0578d3f3b
       url: "https://github.com/franzoom/offline-liturgy.git"
     source: git
-    version: "3.3.0"
+    version: "3.4.0"
   package_config:
     dependency: transitive
     description:
